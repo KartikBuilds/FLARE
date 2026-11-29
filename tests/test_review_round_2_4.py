@@ -48,8 +48,9 @@ def _flags(**off):
 @pytest.mark.parametrize("fmt", ["text", "json"])
 def test_i2_cli_permissive_mode_discloses_missing_required_controls(tmp_path, monkeypatch, capsys, fmt):
     from flare import cli
+    # Only the reported flags are faked; the real platform is kept, because forcing sys.platform would change
+    # how the real worker is launched (network isolation is required on Linux and macOS alike).
     monkeypatch.setattr(sandbox, "status", lambda: _flags(network_isolation=True))
-    monkeypatch.setattr(sandbox.sys, "platform", "linux")
     monkeypatch.setenv("FLARE_SANDBOX_MODE", "permissive")
     cli.main(["scan", str(FIX / "safe_vault.sol"), "--format", fmt])
     out = capsys.readouterr()
