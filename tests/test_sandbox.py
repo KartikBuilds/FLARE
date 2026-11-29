@@ -156,3 +156,15 @@ def test_explain_reports_the_reason_for_each_probe():
         assert (probe["returncode"] == 0) == (sandbox.network_isolation_available() or probe["returncode"] == 0)
     if sys.platform == "darwin":
         assert "sandbox_exec" in info["darwin"] and "sw_vers" in info["darwin"]
+
+
+def test_isolate_network_false_leaves_the_command_unwrapped_on_every_platform(tmp_path, monkeypatch):
+    """The flag must mean the same on Linux and macOS (it was ignored on macOS). Command selection only:
+    the effect of the wrapper is shown by the behavioural tests above and by the macOS CI job."""
+    monkeypatch.setattr(sandbox.sys, "platform", "darwin")
+    monkeypatch.setattr(sandbox, "_worker_sandbox_ok", lambda work: True)
+    monkeypatch.setattr(sandbox.shutil, "which", lambda name: "/usr/bin/sandbox-exec")
+    cmd = ["python", "-c", "pass"]
+    assert sandbox.restricted_command(cmd, tmp_path, isolate_network=False) == cmd
+    wrapped = sandbox.restricted_command(cmd, tmp_path, isolate_network=True)
+    assert wrapped[0] == "/usr/bin/sandbox-exec" and wrapped[-3:] == cmd

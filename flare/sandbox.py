@@ -251,13 +251,22 @@ def _worker_sandbox_ok(work: Path) -> bool:
         return "CANARY-OK" in r.stdout
 
 
+def restricted_command(cmd: list[str], work: Path, isolate_network: bool = True) -> list[str]:
+    """The command to execute: wrapped in the host's isolation (network namespace on Linux, sandbox-exec
+    profile on macOS) only when isolate_network is true and a probe on this host confirmed the control."""
+    if not isolate_network:
+        return cmd
+    if sys.platform == "linux" and network_isolation_available():
+        return ["unshare", "-rn", *cmd]
+    if sys.platform == "darwin" and _worker_sandbox_ok(Path(work)):
+        return _darwin_wrap(cmd, Path(work)) or cmd
+    return cmd
+
+
 def run_worker(cmd: list[str], work: Path, timeout_s: float, limits: Limits,
                isolate_network: bool = True) -> WorkerRun:
     """Run `cmd` restricted. Never raises for timeouts; the caller decides what a timeout means."""
-    if isolate_network and sys.platform == "linux" and network_isolation_available():
-        cmd = ["unshare", "-rn", *cmd]
-    elif sys.platform == "darwin" and _worker_sandbox_ok(Path(work)):
-        cmd = _darwin_wrap(cmd, Path(work)) or cmd
+    cmd = restricted_command(cmd, Path(work), isolate_network)
     out_path = Path(work) / ".worker-stdout"
     with open(out_path, "wb") as sink:      # a file, not a pipe: a stray child cannot hold the result hostage
         proc = subprocess.Popen(cmd, cwd=work, env=worker_env(Path(work)), stdout=sink,
