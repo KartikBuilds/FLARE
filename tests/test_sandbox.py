@@ -1,0 +1,96 @@
+"""Phase 3: isolation controls are shown by running hostile child processes, not by reading config."""
+
+import os
+import signal
+import socket
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+from flare import sandbox
+from flare.sandbox import Limits, run_worker, worker_env
+
+LIN = pytest.mark.skipif(sys.platform != "linux", reason="control is enforced on Linux only")
+PY = sys.executable
+
+
+def run(code: str, tmp_path: Path, timeout=20, **limits):
+    return run_worker([PY, "-c", code], tmp_path, timeout, Limits(**limits))
+
+
+def test_environment_is_an_allow_list(tmp_path, monkeypatch):
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "s3cr3t")
+    monkeypatch.setenv("GITHUB_TOKEN", "tok")
+    monkeypatch.setenv("FLARE_LOG_LEVEL", "DEBUG")
+    r = run("import os;print(sorted(os.environ))", tmp_path)
+    assert "AWS_SECRET_ACCESS_KEY" not in r.stdout and "GITHUB_TOKEN" not in r.stdout
+    assert "AWS_SECRET_ACCESS_KEY" not in worker_env(tmp_path)
+
+
+def test_home_and_tmp_point_into_the_private_directory(tmp_path):
+    env = worker_env(tmp_path)
+    assert env["HOME"] == str(tmp_path) and env["TMPDIR"] == str(tmp_path)
+
+
+def test_timeout_kills_the_whole_process_group(tmp_path):
+    pidfile = tmp_path / "pid"
+    r = run_worker(["sh", "-c", f"sleep 300 & echo $! > {pidfile}; wait"], tmp_path, 1.5, Limits())
+    assert r.timed_out
+    pid = int(pidfile.read_text())
+    time.sleep(0.3)
+    with pytest.raises(ProcessLookupError):
+        os.kill(pid, 0)
+
+
+def test_stray_child_is_reaped_after_normal_exit(tmp_path):
+    pidfile = tmp_path / "pid"
+    r = run_worker(["sh", "-c", f"sleep 300 & echo $! > {pidfile}"], tmp_path, 10, Limits())
+    assert not r.timed_out
+    time.sleep(0.3)
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pidfile.read_text()), 0)
+
+
+def test_cpu_limit_stops_a_busy_loop(tmp_path):
+    start = time.monotonic()
+    r = run("while True: pass", tmp_path, timeout=30, cpu_s=1)
+    assert r.returncode != 0 and not r.timed_out
+    assert time.monotonic() - start < 10
+
+
+@LIN
+def test_memory_limit_stops_large_allocation(tmp_path):
+    r = run("x = bytearray(1024*1024*1024); print('allocated')", tmp_path, memory_mb=300)
+    assert "allocated" not in r.stdout and r.returncode != 0
+
+
+def test_file_size_limit_stops_large_writes(tmp_path):
+    r = run("open('big','wb').write(b'x'*(10*1024*1024)); print('written')", tmp_path, fsize_mb=1)
+    assert "written" not in r.stdout and r.returncode != 0
+
+
+@LIN
+def test_network_is_unreachable_from_the_worker(tmp_path):
+    if not sandbox.network_isolation_available():
+        pytest.skip("network namespaces not available here; status reports it as not enforced")
+    server = socket.socket(); server.bind(("127.0.0.1", 0)); server.listen(1)
+    port = server.getsockname()[1]
+    code = (f"import socket;s=socket.socket();s.settimeout(3)\n"
+            f"try:\n s.connect(('127.0.0.1',{port}));print('connected')\nexcept OSError:\n print('blocked')")
+    try:
+        assert run(code, tmp_path).stdout.strip() == "blocked"
+        # control: without isolation the same connection succeeds, so the test can fail
+        plain = run_worker([PY, "-c", code], tmp_path, 10, Limits(), isolate_network=False)
+        assert plain.stdout.strip() == "connected"
+    finally:
+        server.close()
+
+
+def test_status_reports_what_is_enforced():
+    status = sandbox.status()
+    assert set(status) == {"environment_allow_list", "process_group_kill", "cpu_limit", "file_size_limit",
+                           "memory_limit", "network_isolation"}
+    assert status["environment_allow_list"] is True and status["process_group_kill"] is True
+    assert status["network_isolation"] == sandbox.network_isolation_available()

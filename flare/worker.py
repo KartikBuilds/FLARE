@@ -7,6 +7,7 @@ one JSON object on the last line of stdout and never prints source code.
 import importlib.metadata
 import json
 import re
+import subprocess
 import sys
 
 from flare.mapping import DETECTOR_MAP
@@ -47,6 +48,13 @@ def compile_reason(text: str) -> str:
     return f"{label} (line {location.group(1)})" if location else label
 
 
+def _compiler_runs(solc_path: str) -> bool:
+    try:
+        return subprocess.run([solc_path, "--version"], capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def _emit(obj: dict) -> None:
     sys.stdout.write(json.dumps(obj) + "\n")
     sys.stdout.flush()
@@ -84,8 +92,14 @@ def main(argv: list[str]) -> int:
     try:
         slither = Slither(path, solc=solc_path, compile_force_framework="solc")
     except Exception as exc:  # compile failure; report the solc error type only
+        text = str(exc)
+        if not _HEADER.search(text) and not _compiler_runs(solc_path):
+            # The compiler never ran (for example a resource limit): that is not the user's source.
+            _emit({"ok": False, "code": "ANALYZER_FAILED",
+                   "message": "The compiler could not run, possibly because a resource limit was reached."})
+            return 0
         _emit({"ok": False, "code": "COMPILE_FAILED",
-               "message": f"The source did not compile. {compile_reason(str(exc))}"})
+               "message": f"The source did not compile. {compile_reason(text)}"})
         return 0
 
     classes = [getattr(all_detectors, name) for name in dir(all_detectors)]

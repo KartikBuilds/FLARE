@@ -2,7 +2,6 @@
 
 import importlib.metadata
 import json
-import subprocess
 import sys
 import tempfile
 import time
@@ -12,6 +11,7 @@ from flare.compiler import ensure_solc, installable_versions, resolve_solc_versi
 from flare.errors import FlareError
 from flare.models import AnalyzerRun, Finding, ScanResult, UnclassifiedFinding
 from flare.rules import RULE_BY_DETECTOR
+from flare.sandbox import Limits, run_worker
 from flare.source import load_source
 
 NOT_CHECKED = [
@@ -67,7 +67,15 @@ def parse_worker_output(stdout: str) -> dict:
     return payload
 
 
-def run_scan(path: Path, timeout_s: float = 30.0) -> ScanResult:
+FSIZE_MB = 50
+DEFAULT_MEMORY_MB = 2048
+
+
+def worker_command(target: Path, solc_path: Path) -> list[str]:
+    return [sys.executable, "-m", "flare.worker", str(target), str(solc_path)]
+
+
+def run_scan(path: Path, timeout_s: float = 30.0, memory_mb: int | None = DEFAULT_MEMORY_MB) -> ScanResult:
     path = Path(path)
     result = ScanResult(status="failed", source_name=path.name, source_sha256=None, size_bytes=None,
                         line_count=None, compiler=None, analyzers=[], findings=[], error=None,
@@ -89,12 +97,9 @@ def run_scan(path: Path, timeout_s: float = 30.0) -> ScanResult:
         target.write_text(source.text, encoding="utf-8")
         started = time.monotonic()
         shown = ("python", "-m", "flare.worker", "<source>", f"solc-{version}")
-        try:
-            proc = subprocess.run(
-                [sys.executable, "-m", "flare.worker", str(target), str(solc_path)],
-                cwd=work, capture_output=True, text=True, timeout=timeout_s,
-            )
-        except subprocess.TimeoutExpired:
+        limits = Limits(cpu_s=int(timeout_s) + 5, memory_mb=memory_mb, fsize_mb=FSIZE_MB)
+        proc = run_worker(worker_command(target, solc_path), Path(work), timeout_s, limits)
+        if proc.timed_out:
             result.status = "incomplete"
             result.analyzers = [AnalyzerRun("slither", _slither_version(), "timed_out", None,
                                             int((time.monotonic() - started) * 1000), shown)]
