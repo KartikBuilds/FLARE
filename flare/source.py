@@ -48,29 +48,23 @@ def count_lines(text: str) -> int:
     return normalized.count("\n") + (0 if normalized.endswith("\n") else 1)
 
 
-def load_source(path: Path) -> SourceFile:
-    path = Path(path)
-    if not path.is_file():
-        raise FlareError("FILE_NOT_FOUND", "The input file does not exist.")
-    if path.suffix.lower() != ".sol":
-        raise FlareError("UNSUPPORTED_FILE_TYPE", "Only Solidity (.sol) files are supported.")
-    if path.stat().st_size > MAX_BYTES:
-        raise FlareError("FILE_TOO_LARGE", f"The file exceeds {MAX_BYTES:,} bytes.")
-
-    raw = path.read_bytes()
+def validate_text(name: str, raw: bytes, max_bytes: int = MAX_BYTES, max_lines: int = MAX_LINES) -> SourceFile:
+    """Validate submitted Solidity bytes. Shared by the CLI file path and the API."""
+    if len(raw) > max_bytes:
+        raise FlareError("FILE_TOO_LARGE", f"The file exceeds {max_bytes:,} bytes.")
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
         raise FlareError("INVALID_SOURCE", "The file is not valid UTF-8 text.") from None
-    text = text.removeprefix("﻿")
+    text = text.removeprefix("\ufeff")
 
     if not text.strip():
         raise FlareError("EMPTY_SOURCE", "The file is empty.")
     if "\x00" in text:
         raise FlareError("INVALID_SOURCE", "The file contains a NUL character.")
     lines = count_lines(text)
-    if lines > MAX_LINES:
-        raise FlareError("TOO_MANY_LINES", f"The file exceeds {MAX_LINES:,} lines.")
+    if lines > max_lines:
+        raise FlareError("TOO_MANY_LINES", f"The file exceeds {max_lines:,} lines.")
 
     code = _code_only(text)
     if _IMPORT.search(code):
@@ -84,10 +78,21 @@ def load_source(path: Path) -> SourceFile:
         raise FlareError("NO_PRAGMA", "The file has no `pragma solidity` version line.")
 
     return SourceFile(
-        name=path.name,
+        name=name,
         text=text,
         sha256=hashlib.sha256(raw).hexdigest(),
         size_bytes=len(raw),
         line_count=lines,
         pragma=" ".join(pragmas),
     )
+
+
+def load_source(path: Path) -> SourceFile:
+    path = Path(path)
+    if not path.is_file():
+        raise FlareError("FILE_NOT_FOUND", "The input file does not exist.")
+    if path.suffix.lower() != ".sol":
+        raise FlareError("UNSUPPORTED_FILE_TYPE", "Only Solidity (.sol) files are supported.")
+    if path.stat().st_size > MAX_BYTES:
+        raise FlareError("FILE_TOO_LARGE", f"The file exceeds {MAX_BYTES:,} bytes.")
+    return validate_text(path.name, path.read_bytes())

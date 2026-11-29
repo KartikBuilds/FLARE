@@ -1,0 +1,43 @@
+# Decisions log
+
+Each entry: decision, rationale, cost if wrong. Owner decisions are marked.
+
+## D-01 Architecture: local-first (owner decision, approved)
+- Decision: run FLARE locally. The API binds to 127.0.0.1. No public scanning, no hosted worker, no source lookup.
+- Rationale: ₹0 budget; README §4.1 requires one baseline and not a combination; this keeps the privacy surface smallest.
+- Cost if wrong: a hosted demo later needs a new worker, abuse controls and a privacy review (README §11.5).
+
+## D-02 No database in Phase 1
+- Decision: Phase 1 has no database. Configuration and API contract only. No results are stored, and no source is stored.
+- Rationale: README §8 Phase 1 says "if the approved architecture uses a database". Phase 4 needs result retrieval, so persistence is decided there (proposed: local SQLite from the standard library, storing metadata and findings only, never source).
+- Cost if wrong: Phase 4 persistence design changes; no Phase 1 code depends on it.
+
+## D-03 No required configuration in Phase 1
+- Decision: every setting has a default. Startup fails for invalid values, not for missing ones.
+- Rationale: local-first needs no secrets or service URLs. README §8 asks that the backend "fails clearly when required configuration is missing": nothing is required, so the check is for invalid values.
+- Cost if wrong: an optional setting that becomes required later will need a new check.
+
+## D-04 Phase 1 does not run analysis through the API
+- Decision: `POST /scan` returns 501 `ANALYSIS_NOT_CONNECTED` for valid input.
+- Rationale: CLAUDE.md forbids mock or sample results. Phase 4 connects the real engine.
+- Cost if wrong: none for Phase 1. Clients get no result until Phase 4.
+
+## D-05 Logging records only allow-listed fields and never the exception message
+- Decision: access logs carry request ID, method, path, status and duration. Unexpected errors log the exception type only.
+- Rationale: an exception message can contain input text (README §11.4, Phase 1 exit criterion).
+- Cost if wrong: the traceback is not in the logs, so debugging an unexpected error needs a reproduction.
+
+## D-06 Shared source validation
+- Decision: `flare.source.validate_text` is the single validator for both the CLI file path and the API. The CLI behaviour is unchanged.
+- Rationale: one set of limits and error codes (README §10.3).
+- Cost if wrong: a change to the limits changes both entry points, which is intended.
+
+## D-07 Dependencies added in Phase 1 (all free and open source)
+- fastapi 0.115.6 (MIT), pydantic 2.14.4 (MIT), uvicorn 0.32.1 (BSD-3), httpx 0.28.1 (BSD-3, tests only).
+- Rationale: the API layer needs a web framework; these are pinned as CLAUDE.md requires.
+- Cost if wrong: a pinned version with a known issue needs an update; pins can be moved with a test run.
+
+## D-08 Test environment for the analyzer
+- Decision: analyzer-dependent tests run on x86-64 Linux (CI and the earlier cloud workspace). The arm64 VM cannot run the official solc binaries.
+- Rationale: recorded in the earlier build ledger (Task 4 ruling). Verified again this session: the installed solc 0.8.24 is an x86-64 ELF and fails with "Exec format error" here.
+- Cost if wrong: the 11 solc-dependent tests cannot be confirmed on this machine. They are not marked as passing.
