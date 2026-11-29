@@ -1,6 +1,6 @@
 """Result types for a FLARE scan."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 from flare import __version__
 
@@ -18,6 +18,26 @@ class Finding:
     line_start: int | None
     line_end: int | None
     description: str
+    rule_id: str | None = None
+    rule_version: str | None = None
+    secondary_category: str | None = None
+    recommendation: str = ""
+    evidence: tuple[str, ...] = ()
+    where: tuple[str, ...] = ()          # contract and function names, never statements
+    classification: str = "classified"
+
+
+@dataclass(frozen=True)
+class UnclassifiedFinding:
+    """Tool output that matches no FLARE rule. Kept visible; never affects the level."""
+
+    detector: str
+    analyzer: str
+    tool_impact: str
+    confidence: str
+    line_start: int | None
+    line_end: int | None
+    title: str                           # the detector's fixed help text
 
 
 @dataclass(frozen=True)
@@ -39,6 +59,7 @@ class ScanResult:
     findings: list[Finding]
     error: dict | None
     not_checked: list[str]
+    unclassified: list[UnclassifiedFinding] = field(default_factory=list)
 
     def overall_level(self) -> str | None:
         """Highest severity found. Only a complete scan gets a level."""

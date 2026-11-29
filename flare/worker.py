@@ -52,11 +52,34 @@ def _emit(obj: dict) -> None:
     sys.stdout.flush()
 
 
+def _lines(result: dict) -> tuple[int | None, int | None]:
+    for element in result.get("elements", []):
+        lines = element.get("source_mapping", {}).get("lines") or []
+        if lines:
+            return min(lines), max(lines)
+    return None, None
+
+
+def _where(result: dict) -> list[str]:
+    """Contract and function names only (identifiers, never statements)."""
+    names: list[str] = []
+    for element in result.get("elements", []):
+        kind = element.get("type")
+        if kind == "function":
+            parent = element.get("type_specific_fields", {}).get("parent", {}).get("name")
+            names.append(f"{parent}.{element['name']}" if parent else element["name"])
+        elif kind == "contract":
+            names.append(element["name"])
+    return list(dict.fromkeys(names))[:5]
+
+
 def main(argv: list[str]) -> int:
     path, solc_path = argv[0], argv[1]
     from slither import Slither
     from slither.detectors import all_detectors
     from slither.detectors.abstract_detector import AbstractDetector
+
+    from flare.detectors import ALL as FLARE_DETECTORS
 
     try:
         slither = Slither(path, solc=solc_path, compile_force_framework="solc")
@@ -65,21 +88,30 @@ def main(argv: list[str]) -> int:
                "message": f"The source did not compile. {compile_reason(str(exc))}"})
         return 0
 
-    for name in dir(all_detectors):
-        cls = getattr(all_detectors, name)
-        if isinstance(cls, type) and issubclass(cls, AbstractDetector) and cls.ARGUMENT in DETECTOR_MAP:
-            slither.register_detector(cls)
+    classes = [getattr(all_detectors, name) for name in dir(all_detectors)]
+    classes = [c for c in classes if isinstance(c, type) and issubclass(c, AbstractDetector) and c.ARGUMENT]
+    classes += list(FLARE_DETECTORS)
+    for cls in classes:
+        slither.register_detector(cls)
     registered = {d.ARGUMENT for d in slither.detectors}
     missing = sorted(set(DETECTOR_MAP) - registered)
     if missing:  # never let a missing detector turn into a clean report
         _emit({"ok": False, "code": "ANALYZER_FAILED",
                "message": "Mapped detector(s) not available in this Slither version: " + ", ".join(missing)})
         return 0
-    results = [r for batch in slither.run_detectors() for r in batch]
+    helps = {c.ARGUMENT: c.HELP for c in classes}
+    detectors = []
+    for batch in slither.run_detectors():
+        for r in batch:
+            start, end = _lines(r)
+            detectors.append({
+                "check": r.get("check"), "impact": r.get("impact", ""), "confidence": r.get("confidence", ""),
+                "line_start": start, "line_end": end, "where": _where(r), "title": helps.get(r.get("check"), ""),
+            })
     _emit({
         "ok": True,
         "slither_version": importlib.metadata.version("slither-analyzer"),
-        "detectors": results,
+        "detectors": detectors,
     })
     return 0
 

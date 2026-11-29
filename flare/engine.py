@@ -9,12 +9,11 @@ from pathlib import Path
 
 from flare.compiler import ensure_solc, installable_versions, resolve_solc_version
 from flare.errors import FlareError
-from flare.mapping import DETECTOR_MAP
-from flare.models import AnalyzerRun, Finding, ScanResult
+from flare.models import AnalyzerRun, Finding, ScanResult, UnclassifiedFinding
+from flare.rules import RULE_BY_DETECTOR
 from flare.source import load_source
 
 NOT_CHECKED = [
-    "Custom FLARE fund-lock detectors (Phase 2)",
     "Contracts reached through imports or external addresses",
     "Runtime behavior (FLARE does not execute code)",
 ]
@@ -24,22 +23,23 @@ def _slither_version() -> str:
     return importlib.metadata.version("slither-analyzer")
 
 
-def _finding(result: dict) -> Finding:
-    category, severity = DETECTOR_MAP[result["check"]]
-    lines: list[int] = []
-    for element in result.get("elements", []):
-        lines = element.get("source_mapping", {}).get("lines") or []
-        if lines:
-            break
+def _finding(item: dict) -> Finding:
+    rule = RULE_BY_DETECTOR[item["check"]]
     return Finding(
-        detector=result["check"],
-        analyzer="slither",
-        category=category,
-        severity=severity,
-        confidence=result.get("confidence", ""),
-        line_start=min(lines) if lines else None,
-        line_end=max(lines) if lines else None,
-        description=" ".join(result.get("description", "").split()),
+        detector=rule.detector, analyzer="slither" if rule.origin == "slither" else "flare",
+        category=rule.category, severity=rule.severity, confidence=item.get("confidence", ""),
+        line_start=item.get("line_start"), line_end=item.get("line_end"),
+        description=rule.title, rule_id=rule.rule_id, rule_version=rule.version,
+        secondary_category=rule.secondary, recommendation=rule.recommendation,
+        evidence=rule.evidence, where=tuple(item.get("where", [])),
+    )
+
+
+def _unclassified(item: dict) -> UnclassifiedFinding:
+    return UnclassifiedFinding(
+        detector=item["check"], analyzer="slither", tool_impact=item.get("impact", ""),
+        confidence=item.get("confidence", ""), line_start=item.get("line_start"),
+        line_end=item.get("line_end"), title=item.get("title", ""),
     )
 
 
@@ -85,6 +85,7 @@ def run_scan(path: Path, timeout_s: float = 30.0) -> ScanResult:
         return result
 
     result.analyzers = [AnalyzerRun("slither", payload["slither_version"], "completed")]
-    result.findings = [_finding(r) for r in payload["detectors"] if r.get("check") in DETECTOR_MAP]
+    result.findings = [_finding(r) for r in payload["detectors"] if r.get("check") in RULE_BY_DETECTOR]
+    result.unclassified = [_unclassified(r) for r in payload["detectors"] if r.get("check") not in RULE_BY_DETECTOR]
     result.status = "complete"
     return result

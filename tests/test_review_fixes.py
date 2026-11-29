@@ -41,11 +41,18 @@ def test_missing_detector_fails_instead_of_clean(tmp_path, monkeypatch, capsys):
 
 
 def test_every_mapped_detector_exists_in_slither():
+    # Stock rules must name a real Slither detector; FLARE rules must name one of our own.
     from slither.detectors import all_detectors
     from slither.detectors.abstract_detector import AbstractDetector
-    names = {c.ARGUMENT for c in vars(all_detectors).values()
+
+    from flare.detectors import ALL as FLARE_DETECTORS
+    from flare.rules import RULES
+    stock = {c.ARGUMENT for c in vars(all_detectors).values()
              if isinstance(c, type) and issubclass(c, AbstractDetector)}
-    assert set(DETECTOR_MAP) <= names
+    ours = {c.ARGUMENT for c in FLARE_DETECTORS}
+    for rule in RULES:
+        assert rule.detector in (stock if rule.origin == "slither" else ours), rule.rule_id
+    assert set(DETECTOR_MAP) <= stock | ours
 
 
 # --- Fable QA gate, finding I-1: solc's message line can carry source text ---
