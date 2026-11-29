@@ -172,6 +172,51 @@ def status() -> dict[str, bool]:
     }
 
 
+def _read(path: str) -> str | None:
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return None
+
+
+def _run_capture(cmd: list[str]) -> dict:
+    """Run a diagnostic command; record exit code and stderr, never raise."""
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        return {"returncode": r.returncode, "stdout": r.stdout.strip()[:500], "stderr": r.stderr.strip()[:500]}
+    except FileNotFoundError:
+        return {"returncode": None, "stdout": "", "stderr": "command not found"}
+    except subprocess.TimeoutExpired:
+        return {"returncode": None, "stdout": "", "stderr": "timed out"}
+
+
+def explain() -> dict:
+    """Raw host evidence behind each status flag, so a disabled control has a stated cause.
+
+    Contains only host facts (kernel settings, command exit codes and stderr); no submitted source.
+    """
+    info: dict = {"platform": sys.platform, "status": status(), "uid": os.getuid() if os.name == "posix" else None}
+    if sys.platform == "linux":
+        osr = _read("/etc/os-release") or ""
+        m = re.search(r'^PRETTY_NAME="?([^"\n]*)"?', osr, re.M)
+        info["linux"] = {
+            "os": m.group(1) if m else None,
+            "kernel": os.uname().release,
+            "unshare": shutil.which("unshare"),
+            "unshare_rn_true": _run_capture(["unshare", "-rn", "true"]),
+            "max_user_namespaces": _read("/proc/sys/user/max_user_namespaces"),
+            "unprivileged_userns_clone": _read("/proc/sys/kernel/unprivileged_userns_clone"),
+            "apparmor_restrict_unprivileged_userns": _read("/proc/sys/kernel/apparmor_restrict_unprivileged_userns"),
+        }
+    if sys.platform == "darwin":
+        info["darwin"] = {
+            "sandbox_exec": shutil.which("sandbox-exec"),
+            "sw_vers": _run_capture(["sw_vers"])["stdout"],
+            "machine": os.uname().machine,
+        }
+    return info
+
+
 def _apply_limits(limits: Limits):
     def preexec() -> None:
         if limits.cpu_s:
@@ -232,4 +277,4 @@ def run_worker(cmd: list[str], work: Path, timeout_s: float, limits: Limits,
 
 if __name__ == "__main__":  # python -m flare.sandbox: print what this host actually enforces
     import json
-    print(json.dumps(status(), sort_keys=True))
+    print(json.dumps(explain() if "--explain" in sys.argv else status(), sort_keys=True, indent=None))

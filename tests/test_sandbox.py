@@ -120,3 +120,18 @@ def test_status_flags_match_their_probes():
     assert st["memory_limit"] == sandbox.memory_limit_enforced()
     assert st["network_isolation"] == sandbox.network_isolation_available()
     assert st["write_restriction"] == sandbox.darwin_write_restriction_enforced()
+
+
+def test_explain_reports_the_reason_for_each_probe():
+    """The skip in CI must not need guessing: explain() records the raw evidence behind the status flags."""
+    info = sandbox.explain()
+    assert info["platform"] == sys.platform
+    assert set(info["status"]) == set(sandbox.status())
+    if sys.platform == "linux":
+        probe = info["linux"]["unshare_rn_true"]
+        assert set(probe) >= {"returncode", "stderr"}
+        assert "max_user_namespaces" in info["linux"]
+        assert "apparmor_restrict_unprivileged_userns" in info["linux"]
+        assert (probe["returncode"] == 0) == (sandbox.network_isolation_available() or probe["returncode"] == 0)
+    if sys.platform == "darwin":
+        assert "sandbox_exec" in info["darwin"] and "sw_vers" in info["darwin"]

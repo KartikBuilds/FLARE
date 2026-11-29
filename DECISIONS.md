@@ -67,3 +67,9 @@ Each entry: decision, rationale, cost if wrong. Owner decisions are marked.
 ## D-14 Concurrency over rate limiting
 - Decision: cap concurrent scans (default 2, configurable) and reject extras with `BUSY`; no per-client rate limit.
 - Cost if wrong: a single local user could still submit scans back to back; a public deployment would need real rate limiting (README §11.5).
+
+## D-15 Risk scoring specification decision (OPEN, owner decision required)
+- Status: not approved. See docs/SPEC_DECISION_SD-01_RISK_SCORING.md for the README text, the three options (owner-supplied formula; README amended to severity-only; numeric score deferred) and draft amendment wording.
+- Current behaviour (unchanged): overall level = highest classified severity; no numeric score; failed/incomplete scans have no level.
+- Rationale: README §9.5 leaves formula, weights, aggregation, thresholds and Critical treatment pending formal approval; the repository has no calibration evidence that could justify values, so none are invented.
+- Cost if wrong: none to code; the Phase 2 scoring criterion remains open until the owner decides.
