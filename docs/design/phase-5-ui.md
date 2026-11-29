@@ -1,0 +1,76 @@
+# Phase 5 UI design
+
+**Subject:** a local triage tool that answers "can funds get permanently stuck in this
+Solidity contract, and where?" **Audience:** Solidity developers and reviewers running FLARE
+on their own machine. **Primary job:** paste or upload a contract, then see which of the five
+fund-lock categories it hits, where, and what to change.
+
+## Tokens
+
+| Name | Hex | Role |
+|---|---|---|
+| Slate paper | `#EEF1F4` | page background (light) |
+| Ink | `#18212B` | text |
+| Cobalt | `#2742C7` | actions, links, focus ring |
+| Seal red | `#A8231C` | High severity |
+| Ochre | `#7A5200` | Medium severity, warnings |
+| Verdigris | `#1E6A65` | "None found", enforced controls |
+
+Dark mode swaps paper/ink (`#121820` / `#E4E9EF`) and lightens the signal colours to keep
+4.5:1 contrast. Severity is never conveyed by colour alone: every chip carries its word.
+
+**Type:** Atkinson Hyperlegible (body and headings; designed for legibility, bundled locally
+through Fontsource, OFL) and JetBrains Mono only for things that are code: the source editor,
+rule IDs, identifiers, hashes. Scale 1.25 (14, 16, 20, 25, 31, 39 px). Sentence case
+throughout; no all-caps labels.
+
+## Layout
+
+Left-aligned single column, text measure 68ch, results widen to 1080px.
+
+```
+┌ FLARE  Scan  Recommendations  Benchmark  About ─── sandbox: strict ✓ ┐
+│                                                                      │
+│ Can funds get stuck in this contract?                                │
+│ [ file name .sol ] [ Upload .sol ]                                   │
+│ ┌ source editor (mono) ─────────────────────────────────────────┐  │
+│ └────────────────────────────────────────────── 1,204 / 3,000 lines ┘ │
+│ [ Run scan ]                                                         │
+└──────────────────────────────────────────────────────────────────────┘
+Result
+│ Locked.sol — High            complete · solc 0.8.24 · 1.9 s          │
+│ ┌LD──┬WF──┬MR──┬ST──┬TL──┐  ← the lock strip (memorable element)   │
+│ │ 0  │ 0  │ 1H │ 0  │ 1M │                                          │
+│ └────┴────┴────┴────┴────┘                                          │
+│ Findings (2)  ▸ FL-MR-001 Missing Recovery · High · lines 4–9        │
+│ Not classified (n) · Not checked · Analyzer runs · Sandbox · Export  │
+```
+
+**The lock strip** is the one bold element: the five categories as five joined
+compartments, each showing the count and highest severity found there. It is the category
+breakdown the spec requires, shaped like the compartments of a vault so "where" reads at a
+glance. Everything else stays quiet: hairline separators only between real groups, one
+radius (4px) for inputs and buttons, no shadows, no gradients.
+
+## Motion
+
+One moment: when a result arrives, the strip compartments fill left to right (300 ms
+total). Disabled under `prefers-reduced-motion`. Nothing else animates except the busy
+indicator while a scan runs.
+
+## States (each has copy and a test)
+
+- Idle, file too large / too many lines / wrong extension (blocked before sending).
+- Scanning (elapsed seconds, cancel not offered: the API is synchronous and cancelling the
+  request would not stop the server-side scan; the copy says so).
+- Complete with findings; complete with none found ("No fund-lock pattern found. This is not
+  a guarantee the contract is safe."); failed (COMPILE_FAILED, ANALYZER_FAILED,
+  UNSUPPORTED_COMPILER); incomplete (TIMEOUT). Failed and incomplete show no level.
+- 413/422 input errors, 429 busy, 503 sandbox unavailable (lists missing controls),
+  500 internal (shows request ID), network failure.
+- Benchmark unavailable; result not found; invalid result link.
+
+## Copy rules
+
+Actions say what happens: "Run scan", "Download PDF". Errors say what happened and what to
+do. Never "safe", "secure" or "audited" for a result.
