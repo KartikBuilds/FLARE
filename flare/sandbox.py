@@ -287,3 +287,33 @@ def run_worker(cmd: list[str], work: Path, timeout_s: float, limits: Limits,
 if __name__ == "__main__":  # python -m flare.sandbox: print what this host actually enforces
     import json
     print(json.dumps(explain() if "--explain" in sys.argv else status(), sort_keys=True, indent=None))
+
+
+_DETAIL = {
+    "environment_allow_list": "The worker receives only an allow-listed environment.",
+    "process_group_kill": "Timed-out workers and their children are killed as a process group.",
+    "cpu_limit": "The worker's CPU time is capped by an rlimit.",
+    "file_size_limit": "The worker's written file size is capped by an rlimit.",
+    "memory_limit": "The worker's address space is capped at the memory limit. Linux only.",
+    "network_isolation": "The worker runs with no usable network (Linux network namespace, or macOS sandbox-exec profile).",
+    "write_restriction": "The worker can write only inside its private work directory (macOS sandbox-exec profile).",
+}
+
+
+def describe() -> dict:
+    """Per-control status for API responses. A control is enforced only if its probe confirmed it on this host.
+
+    Controls with enforced=false did NOT apply to the scans this host ran, so reading the list as protection
+    would be wrong. Calls status(), which is cached after the first probe run.
+    """
+    flags = status()
+    controls = {}
+    for name, detail in _DETAIL.items():
+        on = bool(flags.get(name))
+        reason = detail if on else f"Not enforced on this host, so it did not apply to scans. {detail}"
+        controls[name] = {"enforced": on, "reason": reason}
+    return {
+        "platform": sys.platform,
+        "controls": controls,
+        "unavailable": [n for n, c in controls.items() if not c["enforced"]],
+    }

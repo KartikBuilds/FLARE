@@ -1,6 +1,6 @@
 # SD-01: Risk scoring (README §9.5, FR-05, Phase 2 exit criterion)
 
-**Status: OPEN. Awaiting an owner decision. Nothing in this document is approved.**
+**Status: DECIDED by owner: Option C (defer the numeric score). Scope change recorded below. The README has NOT been amended by this document, and the original requirement is not claimed as met.**
 Decision log entry: DECISIONS.md D-15. Raised: 2026-11-29. Decision owner: project owner.
 
 ## 1. What the README requires (quoted)
@@ -51,8 +51,12 @@ The engineering side does not claim any option is correct for the product. B and
 
 This document records the decision needed. It does not close the criterion.
 
-## 7. Owner decision (to be completed by the owner)
+## 7. Owner decision
 
-- Chosen option: ____________________
-- If A: formula / weights / aggregation / thresholds / Critical treatment: ____________________
-- Approved by: ____________________  Date: ____________________
+- Chosen option: **C. Defer the numeric risk score to a later release and formally reschedule the criterion.**
+- Scope change (what this means and does not mean):
+  - Deferred: the 0-100 score, category weights, aggregation, thresholds and Critical treatment in README §9.5 and FR-05. No formula has been invented or substituted.
+  - Not changed: the overall level that exists (highest classified severity: High, Medium, or "None found"). It is the current behaviour, not the original requirement, and must not be described as the §9.5 score.
+  - Rescheduled: the Phase 2 criterion "Risk scoring has boundary tests and a documented rationale" is deferred to a later release. **Release number: not yet assigned by the owner.** A README amendment recording this is required before Phase 2 can be marked passed; that amendment has not been made.
+  - Not claimed: that the original numeric-scoring requirement is met, or that FLARE produces a probability of losing funds.
+- Approved by: owner (decision recorded in conversation, 2026-11-29)

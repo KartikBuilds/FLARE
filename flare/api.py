@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from flare import sandbox
 from flare import __version__
 from flare.config import Settings, load_settings
 from flare.errors import FlareError
@@ -74,6 +75,7 @@ class ScanRecord(BaseModel):
     overall_level: str | None = Field(default=None, description="Highest classified severity; null unless complete")
     flare_version: str
     disclaimer: str
+    sandbox: dict | None = Field(default=None, description="Controls enforced on the host that ran or served this result")
 
 
 _ERRORS = {
@@ -168,7 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health", responses={200: {"description": "Liveness and version"}})
     async def health():
-        return {"status": "ok", "version": __version__}
+        return {"status": "ok", "version": __version__, "sandbox": sandbox.describe()}
 
     @app.post("/scan", response_model=ScanRecord,
               responses={k: _ERRORS[k] for k in (404, 413, 422, 429, 500)})
@@ -179,9 +181,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raw = payload.source.encode("utf-8")
         except UnicodeEncodeError:
             raise FlareError("INVALID_SOURCE", "The source is not valid UTF-8 text.") from None
-        return scans.scan(payload.name, raw)
+        return {**scans.scan(payload.name, raw), "sandbox": sandbox.describe()}
 
     def _stored(scan_id: str) -> dict:
+        # Note: sandbox status is the status of the host serving this request, not a stored snapshot.
         try:
             uuid.UUID(scan_id)
         except ValueError:
@@ -194,7 +197,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/results/{scan_id}", response_model=ScanRecord,
              responses={k: _ERRORS[k] for k in (404, 422, 500)})
     def results(scan_id: str):
-        return _stored(scan_id)
+        return {**_stored(scan_id), "sandbox": sandbox.describe()}
 
     @app.get("/results/{scan_id}/report", responses={**{k: _ERRORS[k] for k in (404, 422, 500)}, 200: {
         "description": "Report generated from the stored result",

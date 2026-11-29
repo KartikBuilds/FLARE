@@ -97,7 +97,8 @@ def test_reports_match_the_stored_result(client):
     body = submit(client, FIX / "locked_ether.sol").json()
     sid = body["scan_id"]
     js = client.get(f"/results/{sid}/report", params={"format": "json"})
-    assert js.status_code == 200 and json.loads(js.text) == body
+    # The report is the stored record; the live host sandbox status is not part of what was stored.
+    assert js.status_code == 200 and json.loads(js.text) == {k: v for k, v in body.items() if k != "sandbox"}
     md = client.get(f"/results/{sid}/report", params={"format": "md"})
     assert md.status_code == 200 and md.headers["content-type"].startswith("text/markdown")
     assert "FL-MR-001" in md.text and f"lines {body['findings'][0]['line_start']}-" in md.text

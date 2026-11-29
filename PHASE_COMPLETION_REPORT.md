@@ -8,9 +8,9 @@ A phase is marked **passed** only when every README exit criterion has evidence.
 | Phase | Status | Open criteria |
 |---|---|---|
 | 1 Backend foundation | **Passed** (all 8 criteria have evidence) | none |
-| 2 Core analysis engine | **Not passed** | Risk-scoring criterion: needs an owner decision (SD-01, options drafted, nothing approved) |
-| 3 Security and reliability | **Not passed** | Owner acceptance of residual risks (draft in `docs/security/RISK_ACCEPTANCE.md`); macOS controls verified on GitHub-hosted VMs only, not physical hardware |
-| 4 Backend integration | **All 7 criteria have evidence** | none of its own. It builds on Phase 2 and 3 items that remain open |
+| 2 Core analysis engine | **Not passed** | Risk-scoring criterion **deferred by owner decision (SD-01, Option C)**; rescheduled, release not yet assigned. Phase 2 cannot pass against the README as written until the README records the deferral (not made). |
+| 3 Security and reliability | **Not passed** | Risk sign-off **pending individual owner review** of R-01 to R-11 (`docs/security/RISK_ACCEPTANCE.md`). macOS verification accepted as GitHub-hosted macOS VM evidence (not physical-Mac testing). R-01 surfacing implemented. |
+| 4 Backend integration | **All 7 criteria have evidence** | Depends on the Phase 2 and Phase 3 items above; not marked fully closed |
 
 ## Evidence environments
 - **GitHub Actions, ubuntu-latest (Ubuntu 26.04), Python 3.11, native x86-64:** commit `4ce7b9c`, run `46250959862`: **232 passed, 2 skipped** (both skips are macOS-only tests). The network-isolation test ran and passed there only after the runner's AppArmor restriction was relaxed (see Phase 3); the unmodified runner reports `network_isolation: false`.
@@ -112,3 +112,22 @@ Both VMs: `sandbox-exec` present; probes report `network_isolation: true`, `writ
 - `tests/test_reliability.py`: memory test changed from 64 MB to 16 MB, because 64 MB does not stop Python 3.11 (measured). The assertion is unchanged.
 - `tests/test_sandbox.py`: process liveness checks treat zombie processes as dead; status keys include `write_restriction`.
 - `tests/test_sandbox.py`: network test now runs on macOS as well as Linux (skips only where the probe says not enforced); added a macOS behavioural write test, `explain` test and a command-selection test. `tests/test_overall_level.py` pins the existing severity rule and was passing when written (characterization). `tests/test_compiler_policy.py`: added an execute-and-compile test per pinned compiler.
+
+## Closure update (owner instructions, 2026-11-29)
+
+**Decisions applied**
+- **SD-01 (Phase 2): Option C.** The numeric risk score is deferred and rescheduled. No formula was invented; the README was not amended; the original requirement is not claimed as met. Record: `docs/SPEC_DECISION_SD-01_RISK_SCORING.md` section 7, DECISIONS D-15.
+- **Risk sign-off (Phase 3): pending individual review.** Full register R-01 to R-11 in `docs/security/RISK_ACCEPTANCE.md`. Section 6 is blank and unsigned.
+- **macOS verification (Phase 3): accepted as GitHub-hosted macOS VM evidence.** This is not physical-Mac testing. Physical-Mac verification remains available through `docs/MACOS_VERIFICATION.md`.
+- **R-01 silent sandbox downgrade (Phase 3): surfaced.** `GET /health`, `POST /scan` and `GET /results/{id}` return `sandbox.controls` (each with `enforced` and `reason`) and `sandbox.unavailable`. Built test-first (`tests/test_sandbox_status_api.py`, 4 tests). The status is the live status of the serving host, not stored with the scan (no schema change). The JSON and Markdown reports stay the stored record and do not include it. Refusing to scan on a missing control is not implemented and needs a decision.
+
+**macOS CI evidence and its limits** (GitHub-hosted virtual machines, not physical hardware)
+- `macos-latest`: macOS 26.7.2, arm64. `macos-15-intel`: macOS 15.7.9, x86-64. Both run `sandbox-exec`.
+- Both: network isolation and write restriction probes true; memory limit false (not enforced on macOS); behavioural network and write tests pass through the real worker; all six pinned compilers execute and compile; full suite passes; Phase 4 smoke workflow passes all eight checks against a live server with the real compiler and Slither.
+- Limits: virtual machines, not hardware. `sandbox-exec` is deprecated by Apple. No memory limit on macOS.
+
+**Sign-off status**
+- Phase 1: all criteria evidenced.
+- Phase 2: open (criterion deferred, README amendment outstanding).
+- Phase 3: open (risk sign-off pending; physical-Mac verification not done; R-01 refusal decision open).
+- Phase 4: criteria evidenced; not fully closed while Phases 2 and 3 are open.

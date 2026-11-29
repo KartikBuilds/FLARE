@@ -68,8 +68,9 @@ Each entry: decision, rationale, cost if wrong. Owner decisions are marked.
 - Decision: cap concurrent scans (default 2, configurable) and reject extras with `BUSY`; no per-client rate limit.
 - Cost if wrong: a single local user could still submit scans back to back; a public deployment would need real rate limiting (README §11.5).
 
-## D-15 Risk scoring specification decision (OPEN, owner decision required)
-- Status: not approved. See docs/SPEC_DECISION_SD-01_RISK_SCORING.md for the README text, the three options (owner-supplied formula; README amended to severity-only; numeric score deferred) and draft amendment wording.
+## D-15 Risk scoring: numeric score deferred (owner decision, Option C)
+- Decision: the numeric risk score (README §9.5, FR-05, Phase 2 criterion) is deferred to a later release and rescheduled. Release number not yet assigned. See docs/SPEC_DECISION_SD-01_RISK_SCORING.md section 7.
+- Not done: no formula, weights or thresholds were invented; the README was not amended; the original requirement is not claimed as met. A README amendment is needed before Phase 2 can be marked passed.
 - Current behaviour (unchanged): overall level = highest classified severity; no numeric score; failed/incomplete scans have no level.
 - Rationale: README §9.5 leaves formula, weights, aggregation, thresholds and Critical treatment pending formal approval; the repository has no calibration evidence that could justify values, so none are invented.
 - Cost if wrong: none to code; the Phase 2 scoring criterion remains open until the owner decides.
