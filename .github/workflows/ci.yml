@@ -47,6 +47,24 @@ jobs:
         env:
           FLARE_ALLOW_COMPILER_DOWNLOAD: "0"
         run: pytest -v -rs
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned packages from the lockfile
+        run: npm ci --no-fund
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=low
+      - name: Unit tests
+        run: npm test
+      - name: Type check and production build
+        run: npm run build
   network-isolation-diagnosis:
     # Diagnostic only. Establishes WHY network isolation is not available on GitHub-hosted Linux runners:
     # runner configuration or FLARE's implementation. It changes a kernel setting on the throwaway runner

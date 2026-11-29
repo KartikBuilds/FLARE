@@ -1,4 +1,4 @@
-# Known limitations (as of the phase-2-4-closure review)
+# Known limitations (as of Phase 5)
 
 ## Sandbox and platform controls (verified by probe on each host)
 Every control below is reported as enforced only when a probe on that host confirms it. Status is shown in `GET /health`, `POST /scan` and `GET /results/{id}` (`sandbox.controls`, `unavailable`, `warnings`, `mode`, `scan_permitted`) and by `python -m flare.sandbox --explain`. **It describes the host serving the request, not a snapshot stored with the scan** (RISK_ACCEPTANCE.md R-01).
@@ -26,7 +26,11 @@ Every control below is reported as enforced only when a probe on that host confi
 - **Scans are synchronous.** A request waits for the analysis, up to the timeout. There is no queue or progress endpoint.
 - **No per-client rate limiting.** Concurrent scans are capped (default 2); extra requests get `BUSY` (429).
 - **Stored metadata** is the file name, SHA-256 and size of the source, plus, for each finding, up to five contract and function identifiers taken from the source (for example `DonationBox.donate`) to locate it. Comments, string literals and statements are never stored (tested: `test_i3_stored_result_keeps_identifiers_but_not_comments_literals_or_statements`). These identify a file, and reveal contract and function names, without containing the source.
-- **No PDF reports.** Markdown and JSON only.
+- **PDF reports use the PDF core fonts.** Characters outside Latin-1 (for example in a file name) are shown as `?` in the PDF; Markdown and JSON keep them.
+- **No scan by contract address (FR-10).** Paste or upload the source. Fetching from a block explorer needs outbound network access, which the local-first design excludes (D-18).
+- **Web interface needs a one-time build** with Node 22 (`npm ci && npm run build` in `frontend/`). Without it, `/ui/` answers 404 `UI_NOT_BUILT`.
+- **The web interface cannot cancel a running scan.** Leaving the page does not stop it; the result is stored when it finishes.
+- **No authentication.** Anyone who can reach the port can scan and read stored results. Approved for local use on a trusted machine only (R-02, R-07).
 - **Logs are plain text** with request fields attached as extras.
 - **Request bodies are read in full** before the field-level size check; a request with no Content-Length can be read up to the server's own limit.
 - **No API versioning** beyond the version string in `/health`.
