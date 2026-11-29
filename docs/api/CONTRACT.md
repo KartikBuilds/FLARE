@@ -59,6 +59,7 @@ Every error uses one envelope, and the same `request_id` is in the `X-Request-ID
 | SCAN_NOT_FOUND, NOT_FOUND | 404 | Unknown result or path |
 | BUSY | 429 | The concurrent-scan limit is reached |
 | SANDBOX_UNAVAILABLE | 503 | Strict mode: a required sandbox control is not enforced on this host |
+| INVALID_HOST | 400 | The `Host` header is not `127.0.0.1`, `localhost` or `[::1]` (DNS-rebinding protection, R-12) |
 | INTERNAL_ERROR | 500 | Unexpected failure; message is generic |
 
 Messages never contain submitted source.

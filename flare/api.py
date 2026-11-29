@@ -32,6 +32,10 @@ log = logging.getLogger("flare.api")
 _REPO = Path(__file__).resolve().parent.parent
 BENCHMARK_RESULTS = _REPO / "benchmark" / "results"
 WEB_DIST = Path(__file__).resolve().parent / "web" / "dist"
+# R-12: answer only to loopback host names, so a web page that rebinds its own domain to 127.0.0.1
+# cannot read results through the user's browser.
+DEFAULT_ALLOWED_HOSTS = ("127.0.0.1", "localhost", "[::1]")
+ALLOWED_HOSTS = DEFAULT_ALLOWED_HOSTS
 CATEGORIES = ["Library Dependencies", "Withdrawal Failures", "Missing Recovery", "State Transitions", "Transfer Logic"]
 # Scripts only from this origin; styles from this origin (React sets no inline styles we rely on).
 _CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -198,12 +202,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     body_limit = settings.max_bytes * 2 + 4096
     app = FastAPI(title="FLARE API", version=__version__, redoc_url=None)
     scans = ScanService(settings)
+    allowed_hosts = {h.lower() for h in ALLOWED_HOSTS}
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
         request_id = uuid.uuid4().hex
         request.state.request_id = request_id
         started = time.perf_counter()
+        host = request.headers.get("host", "").lower()
+        hostname = host.rsplit(":", 1)[0] if not host.endswith("]") else host
+        if hostname not in allowed_hosts:
+            _log_request(request, request_id, 400, started)
+            return _secure(_envelope(400, "INVALID_HOST", "This server answers only on 127.0.0.1 or localhost.", request_id))
         if request.method == "POST":
             declared = request.headers.get("content-length", "")
             if declared.isdigit() and int(declared) > body_limit:
