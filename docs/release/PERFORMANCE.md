@@ -2,8 +2,8 @@
 
 Measured with `scripts/perf_baseline.py` against a real local server (real solc, real Slither, strict
 sandbox). FLARE is a one-user local tool, so the baseline is sequential latency; behaviour under a
-burst is tested separately (`tests/test_release_load.py`: six simultaneous scans with a limit of two
-end as 200 or 429 BUSY, none hang or fail, only completed scans are stored).
+burst is tested separately (`tests/test_release_load.py`: twelve simultaneous scans with a limit of two
+end as 200 or 429 BUSY, at least one is refused, none hang or fail, only completed scans are stored).
 
 Each case is run 10 times one after another, so the "95th percentile" column is in practice the
 slowest of the ten.

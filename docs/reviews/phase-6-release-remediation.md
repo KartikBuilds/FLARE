@@ -23,3 +23,10 @@ Not changed (rulings):
 - QA M-7 (blind-1 metadata says 0.1.0): accurate for that run; the page shows it as the run's version.
 - QA M-8 (one damaged run hides all runs): fail-closed on damaged research data is deliberate; the error names the damaged run.
 - Research owner-only gaps (MRP text, RO1–RO5 argument, other-analyser comparison, second labeller, UAT record, signature, D-18 confirmation) are the owner's work and are listed in the research review.
+
+## After round 2 (both gates PASS)
+
+Two documentation minors from the round-2 research review, fixed without changing behaviour:
+`benchmark/README.md` now uses the precise freeze wording (the frozen `manifest.json` keeps its original
+sentence, since editing it would break the freeze), and `docs/release/PERFORMANCE.md` describes the
+12-scan load test.
