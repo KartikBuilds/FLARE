@@ -33,7 +33,7 @@ Each entry: decision, rationale, cost if wrong. Owner decisions are marked.
 - Cost if wrong: a change to the limits changes both entry points, which is intended.
 
 ## D-07 Dependencies added in Phase 1 (all free and open source)
-- fastapi 0.115.6 (MIT), pydantic 2.14.4 (MIT), uvicorn 0.32.1 (BSD-3), httpx 0.28.1 (BSD-3, tests only).
+- fastapi 0.115.6 (MIT), pydantic 2.14.4 (MIT), uvicorn 0.32.1 (BSD-3), httpx 0.28.1 (BSD-3, tests only). **Update:** fastapi is now pinned at 0.165.0 (see pyproject.toml, the authoritative pin list).
 - Rationale: the API layer needs a web framework; these are pinned as CLAUDE.md requires.
 - Cost if wrong: a pinned version with a known issue needs an update; pins can be moved with a test run.
 

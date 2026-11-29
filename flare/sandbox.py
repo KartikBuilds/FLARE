@@ -160,15 +160,98 @@ def _write_probe(work: Path) -> bool:
     return "WROTE-OUTSIDE" not in r.stdout and r.returncode != 0
 
 
+def _probe_run(code: str, timeout: float, **limits) -> "WorkerRun | None":
+    try:
+        with _probe_dir() as work:
+            return run_worker([sys.executable, "-c", code], work, timeout, Limits(**limits), isolate_network=False)
+    except Exception:          # a probe that cannot run proves nothing: the control is not reported
+        return None
+
+
+@lru_cache(maxsize=1)
+def environment_allow_list_enforced() -> bool:
+    """A variable set in this process is not visible to the worker."""
+    key = "FLARE_PROBE_SECRET_ENV"
+    old = os.environ.get(key)
+    os.environ[key] = "present"
+    try:
+        r = _probe_run(f"import os; print('SEEN' if os.environ.get({key!r}) else 'ABSENT')", 20)
+    finally:
+        if old is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = old
+    return r is not None and r.stdout.strip() == "ABSENT"
+
+
+@lru_cache(maxsize=1)
+def cpu_limit_enforced() -> bool:
+    """A busy loop with a 1 s CPU limit is stopped by the kernel, not by the wall-clock timeout."""
+    r = _probe_run("while True: pass", 15, cpu_s=1)
+    return r is not None and r.returncode not in (0, None) and not r.timed_out
+
+
+@lru_cache(maxsize=1)
+def file_size_limit_enforced() -> bool:
+    """Writing 2 MB with a 1 MB file-size limit fails."""
+    r = _probe_run("open('big','wb').write(b'x'*(2*1024*1024)); print('WRITTEN')", 20, fsize_mb=1)
+    return r is not None and "WRITTEN" not in r.stdout and r.returncode != 0
+
+
+def _pid_dead(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except PermissionError:
+        return False
+    try:                                           # a zombie is dead; nobody may have reaped it yet
+        return Path(f"/proc/{pid}/stat").read_text().split(")")[-1].split()[0] == "Z"
+    except OSError:
+        out = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+        return out == "" or out.startswith("Z")
+
+
+@lru_cache(maxsize=1)
+def process_group_kill_enforced() -> bool:
+    """On timeout, a child the worker spawned is killed together with the worker."""
+    try:
+        with _probe_dir() as work:
+            code = ("import subprocess, sys, time\n"
+                    "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+                    "open('child.pid', 'w').write(str(p.pid)); print('STARTED', flush=True); time.sleep(60)")
+            r = run_worker([sys.executable, "-c", code], work, 3, Limits(), isolate_network=False)
+            pid_file = Path(work) / "child.pid"
+            if not r.timed_out or not pid_file.exists():
+                return False
+            pid = int(pid_file.read_text())
+            for _ in range(20):
+                if _pid_dead(pid):
+                    return True
+                import time
+                time.sleep(0.1)
+            return False
+    except Exception:
+        return False
+
+
 def status() -> dict[str, bool]:
+    """Every flag comes from a probe run on this host (review M-1). None is assumed."""
+    net = network_isolation_available()
+    write = darwin_write_restriction_enforced()
+    if sys.platform == "darwin" and (net or write):
+        # The worker is wrapped only if the canary passes; report only what the worker actually gets (M-2).
+        with _probe_dir() as work:
+            wrapped = _worker_sandbox_ok(work)
+        net, write = net and wrapped, write and wrapped
     return {
-        "environment_allow_list": True,
-        "process_group_kill": os.name == "posix",
-        "cpu_limit": os.name == "posix",
-        "file_size_limit": os.name == "posix",
+        "environment_allow_list": environment_allow_list_enforced(),
+        "process_group_kill": process_group_kill_enforced(),
+        "cpu_limit": cpu_limit_enforced(),
+        "file_size_limit": file_size_limit_enforced(),
         "memory_limit": memory_limit_enforced(),
-        "network_isolation": network_isolation_available(),
-        "write_restriction": darwin_write_restriction_enforced(),
+        "network_isolation": net,
+        "write_restriction": write,
     }
 
 

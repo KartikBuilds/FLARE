@@ -15,6 +15,11 @@ def test_r11_dependency_audit_remains_in_ci():
 
 def test_r06_ci_still_verifies_the_apparmor_profile():
     assert "docs/security/apparmor/flare-unshare" in CI and (ROOT / "docs/security/apparmor/flare-unshare").exists()
+    start = CI.index('- name: "4c.')
+    nxt = CI.find("- name:", start + 1)
+    step = CI[start:nxt if nxt != -1 else len(CI)]
+    import re
+    assert not re.search(r"^\s*continue-on-error:\s*true", step, re.M), "a regression of the R-06 fix must turn CI red (review M-8)"
 
 
 def test_r04_strict_mode_is_the_default_and_fails_closed():

@@ -25,7 +25,7 @@ Every control below is reported as enforced only when a probe on that host confi
 ## Service behaviour
 - **Scans are synchronous.** A request waits for the analysis, up to the timeout. There is no queue or progress endpoint.
 - **No per-client rate limiting.** Concurrent scans are capped (default 2); extra requests get `BUSY` (429).
-- **Stored metadata** includes the file name and SHA-256 and size of the source. These identify a file without containing it.
+- **Stored metadata** is the file name, SHA-256 and size of the source, plus, for each finding, up to five contract and function identifiers taken from the source (for example `DonationBox.donate`) to locate it. Comments, string literals and statements are never stored (tested: `test_i3_stored_result_keeps_identifiers_but_not_comments_literals_or_statements`). These identify a file, and reveal contract and function names, without containing the source.
 - **No PDF reports.** Markdown and JSON only.
 - **Logs are plain text** with request fields attached as extras.
 - **Request bodies are read in full** before the field-level size check; a request with no Content-Length can be read up to the server's own limit.

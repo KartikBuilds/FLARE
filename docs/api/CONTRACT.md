@@ -71,6 +71,8 @@ Environment variables, validated at startup; an invalid value stops startup and 
 | `FLARE_MAX_CONCURRENT_SCANS` | 1 to 8 | 2 |
 | `FLARE_DB_PATH` | a path | `~/.flare/flare.db` |
 | `FLARE_LOG_LEVEL` | DEBUG, INFO, WARNING, ERROR | INFO |
+| `FLARE_SANDBOX_MODE` | strict, permissive | strict |
+| `FLARE_ALLOW_COMPILER_DOWNLOAD` | 1 to allow scan-time compiler downloads; anything else forbids them | unset (forbidden) |
 
 ## Compilers
 
@@ -78,7 +80,7 @@ The supported set is pinned in `flare/compiler.py` (0.4.26, 0.5.17, 0.6.12, 0.7.
 
 ## Storage
 
-SQLite, schema version 1 (`PRAGMA user_version`). Tables `scans`, `findings`, `unclassified_findings`. No column can hold source text. The directory is created with mode 0700 and the file with 0600. Stored: file name, SHA-256, size, line count, compiler, findings and run metadata.
+SQLite, schema version 1 (`PRAGMA user_version`). Tables `scans`, `findings`, `unclassified_findings`. No column holds source text. Findings keep up to five contract and function identifiers from the source in `where` (to locate the finding); comments, string literals and statements are never stored. The directory is created with mode 0700 and the file with 0600. Stored: file name, SHA-256, size, line count, compiler, findings and run metadata.
 
 
 ## Sandbox status (`sandbox` field)

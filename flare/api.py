@@ -111,7 +111,8 @@ def _log_request(request: Request, request_id: str, status: int, started: float)
 
 
 def _check_name(name: str) -> None:
-    if not name or len(name) > _MAX_NAME_LENGTH or "/" in name or "\\" in name:
+    if (not name or len(name) > _MAX_NAME_LENGTH or "/" in name or "\\" in name
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in name)):
         raise FlareError("INVALID_FILE_NAME", "The file name must be a plain name without folders.")
     if not name.lower().endswith(".sol"):
         raise FlareError("UNSUPPORTED_FILE_TYPE", "Only Solidity (.sol) files are supported.")
@@ -175,7 +176,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok", "version": __version__, "sandbox": sandbox.describe(settings.sandbox_mode)}
 
     @app.post("/scan", response_model=ScanRecord,
-              responses={k: _ERRORS[k] for k in (404, 413, 422, 429, 500, 503)})
+              responses={k: _ERRORS[k] for k in (413, 422, 429, 500, 503)})
     def scan(payload: ScanRequest):
         # A plain `def`: FastAPI runs it in a worker thread, so a scan never blocks the event loop.
         _check_name(payload.name)

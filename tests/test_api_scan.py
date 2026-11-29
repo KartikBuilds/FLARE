@@ -160,7 +160,7 @@ def test_no_sample_or_placeholder_findings_in_production_code():
 
 
 EXPECTED_OPENAPI = {
-    ("post", "/scan"): {"200", "404", "413", "422", "429", "500", "503"},
+    ("post", "/scan"): {"200", "413", "422", "429", "500", "503"},
     ("get", "/results/{scan_id}"): {"200", "404", "422", "500"},
     ("get", "/results/{scan_id}/report"): {"200", "404", "422", "500"},
     ("get", "/health"): {"200"},

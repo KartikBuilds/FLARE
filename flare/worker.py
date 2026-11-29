@@ -55,6 +55,16 @@ def _compiler_runs(solc_path: str) -> bool:
         return False
 
 
+def _caused_by_memory(exc: BaseException) -> bool:
+    seen = set()
+    while exc is not None and id(exc) not in seen:
+        if isinstance(exc, MemoryError):
+            return True
+        seen.add(id(exc))
+        exc = exc.__cause__ or exc.__context__
+    return False
+
+
 def _emit(obj: dict) -> None:
     sys.stdout.write(json.dumps(obj) + "\n")
     sys.stdout.flush()
@@ -93,10 +103,18 @@ def main(argv: list[str]) -> int:
         slither = Slither(path, solc=solc_path, compile_force_framework="solc")
     except Exception as exc:  # compile failure; report the solc error type only
         text = str(exc)
-        if not _HEADER.search(text) and not _compiler_runs(solc_path):
-            # The compiler never ran (for example a resource limit): that is not the user's source.
+        if _caused_by_memory(exc):
             _emit({"ok": False, "code": "ANALYZER_FAILED",
-                   "message": "The compiler could not run, possibly because a resource limit was reached."})
+                   "message": "The analyzer ran out of memory (a resource limit was reached). "
+                              "This does not mean the source is invalid."})
+            return 0
+        if not _HEADER.search(text):
+            # No compiler error was reported, so the source was not shown to be invalid (review I-1).
+            why = ("The compiler could not run" if not _compiler_runs(solc_path)
+                   else "The analyzer failed before the compiler reported any error")
+            _emit({"ok": False, "code": "ANALYZER_FAILED",
+                   "message": f"{why}, possibly because a resource limit was reached. "
+                              "This does not mean the source is invalid."})
             return 0
         _emit({"ok": False, "code": "COMPILE_FAILED",
                "message": f"The source did not compile. {compile_reason(text)}"})

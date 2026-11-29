@@ -90,8 +90,8 @@ jobs:
       - name: "4b. Strict mode on the unmodified host (real behaviour; refusal expected where isolation is missing)"
         run: python -m pytest -v -rs tests/test_strict_mode.py
       - name: "4c. R-06 experiment: AppArmor profile that permits only /usr/bin/unshare (no global sysctl change)"
+        # Not continue-on-error: R-06 acceptance depends on this fix keeping working (review M-8).
         if: matrix.os == 'ubuntu-latest'
-        continue-on-error: true
         run: |
           sudo cp docs/security/apparmor/flare-unshare /etc/apparmor.d/flare-unshare
           sudo apparmor_parser -r /etc/apparmor.d/flare-unshare
