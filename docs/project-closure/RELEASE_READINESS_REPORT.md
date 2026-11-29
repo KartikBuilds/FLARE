@@ -34,4 +34,24 @@ Mac testing; real-world detection rates; user acceptance by the owner; independe
 
 ## Final verification on `main` and tag
 
-Filled in after PR #4 is merged (see the end of this file in the tagged release).
+| Item | Result |
+|---|---|
+| Release commit | `a8bf458` (merge of PR #4) on `main` |
+| CI on `main` at that commit | Run 46303190696: test, frontend, e2e, release-check, macos (arm64 and x86-64), network-isolation-diagnosis (ubuntu-22.04 and latest) all success |
+| Gate for the last change | `docs/reviews/release-closure-gate.md` round 2: PASS (Sonnet) |
+| Artefacts built from `a8bf458` | `FLARE-1.0.0-source.tar.gz` (sha256 `3f91223bc77bc2e87373f5cf8f3041d51ab81b79d33e6b7c1c4d0ef1490d3263`), `flare-web-ui-1.0.0.tar.gz` prebuilt interface (sha256 `1cfe72e46567147013f60f8f6b760d283ff163e893dc02c73ef9158599435eb1`). Smoke test: unpacked source plus prebuilt UI started, `/health` reported 1.0.0 with scans permitted, `/ui/` served, a real scan of `locked_ether.sol` returned complete / High / FL-MR-001 |
+| Tag `v1.0.0` | **BLOCKED in this session.** The annotated tag was created locally on `a8bf458`, but the session's git proxy refused the push with HTTP 403 (policy). It was not created by another route. The owner pushes it (below) |
+
+### Owner command to publish the tag and release
+
+```bash
+git fetch origin && git checkout a8bf458bcb062fa5612d8730c231a53a540d6898
+git tag -a v1.0.0 -m "FLARE 1.0.0 - local use on a trusted machine only; not a security audit"
+git push origin v1.0.0
+# Optional GitHub release with the artefacts (built from the same commit):
+gh release create v1.0.0 FLARE-1.0.0-source.tar.gz flare-web-ui-1.0.0.tar.gz SHA256SUMS \
+  --title "FLARE 1.0.0" --notes-file RELEASE_NOTES.md --verify-tag
+```
+
+To use the prebuilt interface instead of building it with Node: from the source folder,
+`mkdir -p flare/web && tar -xzf flare-web-ui-1.0.0.tar.gz -C flare/web`.

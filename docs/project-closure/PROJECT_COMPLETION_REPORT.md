@@ -5,9 +5,10 @@ Every status is backed by a file, test, CI run or the owner's written message; s
 
 ## Final decision
 
-**FLARE 1.0.0 is technically ready and released for approved local use on a trusted machine**, under
+**FLARE 1.0.0 is technically ready and merged to `main` (`a8bf458`, CI green) for approved local use on a trusted machine**, under
 the owner's written delegation of 2026-11-30 (technical acceptance, merges, D-18 confirmation and
-release tag). It is **not** approved or ready for shared, untrusted-source, multi-user or public
+release tag). The `v1.0.0` tag could not be pushed from this session (git proxy 403); the owner
+pushes it with the command in `RELEASE_READINESS_REPORT.md`. It is **not** approved or ready for shared, untrusted-source, multi-user or public
 deployment (R-02, R-03, R-07, no authentication).
 
 Open owner items do not block this local release under that delegation, and they stay open, not
@@ -24,7 +25,7 @@ marked complete: personal signature (A), hands-on UAT (D), research authorship (
 | Phase 4 Backend integration | COMPLETE | PR #1 |
 | Phase 5 Frontend | COMPLETE | PR #2; gate PASS (Sonnet) |
 | Phase 6 Verification and release | COMPLETE WITH ACCEPTED LIMITATIONS | PR #3; QA and research gates PASS (Sonnet) |
-| Release closure (palette, R-12, review minors, research deliverables) | COMPLETE once PR #4 merges with a PASS gate (round 1 FAIL, fixed; see `release-closure-remediation.md`) | PR #4; `docs/reviews/release-closure-gate.md` |
+| Release closure (palette, R-12, review minors, research deliverables) | COMPLETE (gate round 1 FAIL, round 2 PASS; merged as PR #4, `a8bf458`; main CI 46303190696 green) | PR #4; `docs/reviews/release-closure-gate.md` |
 | PR merges #1–#3 | COMPLETE | `PR_MERGE_TRACKER.md` |
 | Risk acceptance | Owner authorisation recorded (6.1); personal signature READY FOR OWNER APPROVAL | `RISK_ACCEPTANCE.md` §6 |
 | Technical acceptance | COMPLETE | `UAT_COMPLETION_REPORT.md` |
@@ -33,7 +34,7 @@ marked complete: personal signature (A), hands-on UAT (D), research authorship (
 | Different-model review | COMPLETE for every merged PR (Sonnet); Fable NOT DONE (paid credits) | gate files |
 | Research deliverables | see `RESEARCH_COMPLETION_REPORT.md` | — |
 | Second labeller | AWAITING INDEPENDENT HUMAN INPUT | `ANNOTATION_PROTOCOL.md` |
-| Release tag v1.0.0 | see `RELEASE_READINESS_REPORT.md` | — |
+| Release tag v1.0.0 | BLOCKED in this session (git proxy 403 on tag push); release commit `a8bf458` verified green; owner pushes the tag | `RELEASE_READINESS_REPORT.md` |
 
 ## Verified product facts (release audit, 2026-11-30)
 

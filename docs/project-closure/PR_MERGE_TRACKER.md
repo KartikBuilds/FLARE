@@ -10,7 +10,7 @@ no rebase, no force push); history is preserved. Each merge was made only after 
 | [#1](https://github.com/KartikBuilds/FLARE/pull/1) Phases 1–4 | `phase-2-4-closure` → `main` | `d336cdf` | Round 1 FAIL, round 2 PASS (Opus, same model as builder); **round 3 PASS (Sonnet, different model)**, `docs/reviews/phase-2-4-closure-gate-r3-sonnet.md` | All jobs green incl. merge-gate | `0f4a5f9` | Run 46299520684: success |
 | [#2](https://github.com/KartikBuilds/FLARE/pull/2) Phase 5 | `phase-5-frontend` → `main` (retargeted after #1) | `5c86d0b` | PASS (Sonnet), `docs/reviews/phase-5-frontend-gate.md` | Re-run against main after retarget: all green incl. e2e and merge-gate | `877bd0a` | Run 46300064501: success |
 | [#3](https://github.com/KartikBuilds/FLARE/pull/3) Phase 6 | `phase-6-release` → `main` (retargeted after #2) | `f47ef83` | QA round 2 PASS and research round 2 PASS (Sonnet), `docs/reviews/phase-6-release-gate.md`, `phase-6-release-research.md` | Re-run against main: all green incl. release-check and merge-gate | `f71c5f5` | Run 46300552001: success |
-| #4 Release closure | `release-closure` → `main` | see PROJECT_COMPLETION_REPORT.md | Closure gate (Sonnet), `docs/reviews/release-closure-gate.md` | — | — | — |
+| [#4](https://github.com/KartikBuilds/FLARE/pull/4) Release closure | `release-closure` → `main` | `db01238` | Round 1 FAIL (1 Important), round 2 PASS (Sonnet), `docs/reviews/release-closure-gate.md` | All jobs green incl. release-check | `a8bf458` | Run 46303190696: success |
 
 Notes
 - Branch protection settings could not be read (the session's token lacks that permission); no check

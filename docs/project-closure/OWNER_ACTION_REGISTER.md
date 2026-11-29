@@ -11,6 +11,7 @@ Only items that need the owner personally or an independent human. Everything el
 | E | Research authorship | `docs/research/MRP_DRAFT.md` (`[OWNER]` markers), `RO1_RO5_JUSTIFICATION.md`, `ANALYSER_COMPARISON.md` | The MRP is assessed as your work. Decide the RO4 framing (rule-based pipeline vs the proposal's AI framework), correct the incident facts listed, verify two citations, write the SLR and policy recommendations | READY FOR OWNER APPROVAL |
 | F | Second independent labeller | `ANNOTATION_PROTOCOL.md`, `research/annotation/` | Must be a real, independent person | AWAITING INDEPENDENT HUMAN INPUT |
 | G | Optional Fable re-review | — | Fable needs paid credits (₹0 budget). Existing reviews used Sonnet, a different model from the Opus builder, which meets the builder≠reviewer rule. If credits become available, re-run the `qa-security-validation` agent on Fable against the release tag | OPTIONAL, NOT DONE |
+| I | Push the `v1.0.0` tag (and optionally create the GitHub release with the artefacts) | `RELEASE_READINESS_REPORT.md` "Owner command" | The session's git proxy refused tag pushes (HTTP 403) | READY FOR OWNER ACTION |
 | H | Official Capstone rubric and diagrams | README §2.4 | Needs the college's rubric | AWAITING OWNER INPUT |
 
 ## How to finish D (about 30 minutes)
