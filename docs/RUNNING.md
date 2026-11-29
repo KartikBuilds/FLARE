@@ -3,11 +3,11 @@
 ## Approved scope and what FLARE is not
 FLARE is a triage aid, **not an audit**. An empty report does not mean a contract is safe. It is approved for **local use on a trusted machine only**: not for shared, untrusted-source or public deployment (the worker is not a security boundary, there is no per-client rate limiting, and macOS has no memory limit; see KNOWN_LIMITATIONS.md and docs/security/RISK_ACCEPTANCE.md). Where stronger resource isolation is needed, use Linux (the memory limit is enforced there) or run FLARE in a container or VM. Results store the file name, SHA-256 and size of the source, plus, for each finding, up to five contract and function identifiers taken from the source (for example `DonationBox.donate`) to locate it. Comments, string literals and statements are never stored (tested: `test_i3_stored_result_keeps_identifiers_but_not_comments_literals_or_statements`). This identifies a file and reveals its contract and function names without containing the source (database directory 0700, file 0600).
 
-Needs Python 3.11+ and network access once, to install the pinned Solidity compilers (`python -m flare.compiler install`). Scans never download compilers. Nothing is deployed or sent anywhere else.
+Needs Python 3.11+, Node 22 once to build the web interface, and network access once, to install the pinned Solidity compilers (`python -m flare.compiler install`). Scans never download compilers. Nothing is deployed or sent anywhere else.
 
 ```bash
 git clone https://github.com/KartikBuilds/FLARE.git && cd FLARE
-git checkout main   # after the Phase 1-4 merge; until then: git checkout phase-2-4-closure
+git checkout main   # after the owner merges the release; until then: git checkout phase-6-release
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m flare.compiler install   # the pinned Solidity compilers; scans never download them

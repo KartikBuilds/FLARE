@@ -1,6 +1,6 @@
-# Phase completion report (Phases 1–4)
+# Phase completion report (Phases 1–6)
 
-Branches on GitHub (`KartikBuilds/FLARE`): `phase-1-backend-foundation` (green commit `d8069e6`, preserved unchanged) and `phase-2-4-closure` (all further work). Nothing was pushed to `main`; no `Verdict: PASS` review file was created; Phases 5 and 6 are not started.
+Branches on GitHub (`KartikBuilds/FLARE`): `phase-1-backend-foundation` (green commit `d8069e6`, preserved unchanged) and `phase-2-4-closure` (all further work). Phases 5 and 6 are on `phase-5-frontend` and `phase-6-release` (each branched from the previous phase because `main` does not yet contain Phases 1–4). Nothing was pushed to `main`. Every `Verdict` file was written by an independent reviewer on a different model and committed unedited.
 A skipped test is never counted as a pass. Status vocabulary: **PASS**, **PASS WITH ACCEPTED LIMITATIONS**, **BLOCKED**.
 
 ## Summary
@@ -11,7 +11,9 @@ A skipped test is never counted as a pass. Status vocabulary: **PASS**, **PASS W
 | 2 Core analysis engine | **PASS WITH ACCEPTED LIMITATIONS** | 6 of 7 criteria evidenced. The risk-scoring criterion is **deferred to the first subsequent release by owner decision (SD-01, Option C)**; README amended; not implemented, not claimed as met |
 | 3 Security and reliability | **PASS WITH ACCEPTED LIMITATIONS** | All criteria satisfied. R-01 and R-06 fixed; R-11 audited; all 11 risks accepted by the owner in writing (2026-11-29 17:23 IST), conditional and limited to local trusted-machine use. Personal signature line left blank for the owner |
 | 4 Backend integration | **PASS** | All 7 criteria evidenced, including the live-server workflow on Linux and both macOS architectures |
-| **Overall** | **PASS WITH ACCEPTED LIMITATIONS** | Limitations: numeric score deferred (SD-01); risks R-01 to R-11 accepted for local trusted-machine use only; no physical-Mac testing; shared, untrusted-source or public deployment not approved |
+| 5 Frontend | see "Phase 5" below | Web interface on the verified API; unit, end-to-end, accessibility and build checks in CI |
+| 6 Verification and release | see "Phase 6" below | End-to-end, privacy, load, reproducibility and clean-setup release checks; UAT script; traceability; release notes |
+| **Overall (Phases 1–4)** | **PASS WITH ACCEPTED LIMITATIONS** | Limitations: numeric score deferred (SD-01); risks R-01 to R-11 accepted for local trusted-machine use only; no physical-Mac testing; shared, untrusted-source or public deployment not approved |
 
 ## Evidence environments (all CI on GitHub-hosted runners; none on a physical Mac)
 - **Linux, Ubuntu 26.04 (`ubuntu-latest`), Python 3.11, x86-64:** 252 passed, 2 skipped (the two macOS-only tests).
@@ -107,16 +109,40 @@ Both VMs: `sandbox-exec` present; probes report `network_isolation: true`, `writ
 
 Later commits change only documentation and add `tests/test_apparmor_profile.py`; the final commit has its own run, listed in the final report.
 
+## Phase 5: Frontend
+
+| Exit criterion | Evidence |
+|---|---|
+| Interface uses real API responses for real scan flows | `frontend/e2e/scan.spec.ts` runs a real server with real solc and Slither (CI job `e2e`) |
+| Loading, empty, validation, rate-limit, timeout, partial-result and server-error states tested | `frontend/tests/pages.test.tsx` (429, 503, 413, 422, 500, network failure, COMPILE_FAILED, ANALYZER_FAILED, UNSUPPORTED_COMPILER, TIMEOUT, none found, loading) |
+| Source and analyzer output rendered safely as text | XSS rendering test; static test forbidding raw HTML APIs; CSP `script-src 'self'` on every response |
+| No illustrative benchmark numbers | `/benchmark` serves generated `metrics.json` verbatim; e2e compares the page with the file; static test forbids hard-coded metrics |
+| UI tests and production build pass | CI jobs `frontend` (audit, Vitest, type check, build) and `e2e` (Playwright, axe WCAG 2.1 AA, keyboard, phone width) |
+
+## Phase 6: Verification and release
+
+| Exit criterion | Evidence |
+|---|---|
+| Critical and high defects fixed or documented | Gate reviews `docs/reviews/phase-5-frontend-gate.md`, `docs/reviews/phase-6-release-gate.md`; open items in KNOWN_LIMITATIONS.md |
+| Release tests pass from a clean setup | CI job `release-check` (fresh ubuntu-22.04 runner following RUNNING.md: install, compilers, UI build, live workflow, UI/benchmark/rules served, performance baseline) |
+| Research results reproduce from the repository | `tests/test_release_reproducibility.py` |
+| Privacy statements match tested behaviour | `frontend/e2e/privacy.spec.ts`, `tests/test_privacy_logging.py`, `test_source_never_reaches_database_logs_or_responses` |
+| Distributable artifact matches the approved architecture | Local-first single process (D-01, D-19), verified by `release-check` |
+| Known limitations visible to users | About page, result "Not checked" list, KNOWN_LIMITATIONS.md |
+| Academic deliverables have traceable evidence | `docs/TRACEABILITY.md` |
+| Performance and load | `docs/release/PERFORMANCE.md`, `tests/test_release_load.py` |
+| User acceptance testing | Script `docs/UAT.md`, automated against a real server. **The owner's own acceptance is not recorded**; it is an owner action |
+
 ## Skipped tests and why
 - Linux: `test_macos_profile_blocks_writes_outside_work_directory`, `test_macos_worker_cannot_write_outside_its_work_directory_but_can_inside`: `sandbox-exec` exists only on macOS.
 - macOS: `test_memory_exhaustion_is_a_failure_not_a_result`, `test_memory_limit_stops_large_allocation`: the memory limit is not enforced on macOS (probe false). Not counted as passes.
 
 ## Remaining release blockers
-None for the approved scope (local, trusted-machine use). **Not approved:** shared, untrusted-source or public deployment (blocked by R-02, R-03, R-07: sandbox is not a security boundary, no macOS memory limit, no rate limiting). Remaining owner action: complete the personal signature line in `docs/security/RISK_ACCEPTANCE.md` section 6.
+None for the approved scope (local, trusted-machine use). **Not approved:** shared, untrusted-source or public deployment (blocked by R-02, R-03, R-07: sandbox is not a security boundary, no macOS memory limit, no rate limiting). Remaining owner actions: the personal signature in `docs/security/RISK_ACCEPTANCE.md` section 6, the user acceptance record in `docs/UAT.md`, and merging PR #1 and the Phase 5 and 6 pull requests.
 
 ## Deferred requirements
 - Numeric risk score (SD-01), to the first subsequent release.
-- Dependency pinning of the build backend (`setuptools>=68`, build-time only).
+- FR-10 fetch by contract address (D-18).
 
 ## Test ledger (changes to existing tests, all deliberate)
 - `tests/test_api.py`: the Phase 1 expectation of `501 ANALYSIS_NOT_CONNECTED` was removed; Phase 4 replaces that behaviour.
