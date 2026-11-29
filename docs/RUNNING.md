@@ -7,8 +7,9 @@ Needs Python 3.11+, Node 22 once to build the web interface, and network access 
 
 ```bash
 git clone https://github.com/KartikBuilds/FLARE.git && cd FLARE
-git checkout main   # after the owner merges the release; until then: git checkout phase-6-release
+git checkout v1.0.0   # the release tag (or main)
 python3 -m venv .venv && . .venv/bin/activate
+pip install -U pip "setuptools>=84.1.0"   # current installer tooling (pip-audit flags older versions)
 pip install -e ".[dev]"
 python -m flare.compiler install   # the pinned Solidity compilers, kept inside .venv; scans never download them
 

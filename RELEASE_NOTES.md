@@ -43,8 +43,15 @@ See `KNOWN_LIMITATIONS.md`. The most important: synthetic benchmark with n=3 per
 not generalise); pattern P2 (the Percent Finance incident) has no detector; only ETH is checked for being locked; single-file contracts only; no fetch by address
 (builder ruling D-18, awaiting owner confirmation); macOS has no memory limit; Ubuntu 24.04+ needs the AppArmor profile for network isolation.
 
-## Before tagging
+## Release status
 
-Owner actions that this release depends on: merge of the Phase 1–4, 5 and 6 pull requests, the
-signature in section 6 of `docs/security/RISK_ACCEPTANCE.md`, and the user acceptance record in
-`docs/UAT.md`.
+Phases 1–6 were merged into `main` on 2026-11-30 by the owner-authorised release agent, after green CI
+and independent review of each pull request (`docs/project-closure/PR_MERGE_TRACKER.md`). Open owner
+items (personal signature, hands-on user acceptance, research authorship, second labeller) are listed in
+`docs/project-closure/OWNER_ACTION_REGISTER.md`.
+
+Changes since the Phase 6 gate: the official palette (#000000, #7D39EB, #C6FF33, #FFFFFF); loopback-only
+`Host` check against DNS rebinding (R-12); `NO_CONTRACT` for files that declare nothing; stricter file
+names (lower-case `.sol`, 255 UTF-8 bytes); a bare carriage return can no longer hide an `import`;
+research deliverables (analyser comparison with a measured Mythril run, RO1–RO5 evidence, MRP draft,
+second-labeller package).
