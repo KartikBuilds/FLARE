@@ -35,6 +35,10 @@ jobs:
         # Audits FLARE's installed pinned dependencies from an isolated venv so the auditor's own
         # packages are not part of what is audited. Fails on any known vulnerability.
         run: |
+          # setuptools is build tooling preinstalled by setup-python (nothing in FLARE requires it at runtime).
+          # CI run 46254008779 flagged the runner's 79.0.1; update the tooling so the audit reports on FLARE's
+          # dependencies, not on the runner image.
+          python -m pip install -q -U "setuptools>=84.1.0"
           python -m venv "$RUNNER_TEMP/audit"
           "$RUNNER_TEMP/audit/bin/pip" install -q pip-audit==2.10.1
           "$RUNNER_TEMP/audit/bin/pip-audit" --progress-spinner off \
@@ -59,6 +63,8 @@ jobs:
           python-version: "3.11"
       - name: Install FLARE (pinned)
         run: pip install -e .[dev]
+      - name: Install pinned Solidity compilers (needed by the real-scan strict-mode tests)
+        run: python -m flare.compiler install
       - name: "1. Baseline: what FLARE sees (unmodified runner)"
         run: |
           id
