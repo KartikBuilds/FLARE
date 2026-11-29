@@ -1,21 +1,46 @@
-# Gate review: phase-6-release (Phase 6, end-to-end verification and release)
+# Gate review: phase-6-release, round 2 (Phase 6, end-to-end verification and release)
 
 Note on reviewer model: the builder ran on Claude Opus. The planned Fable reviewer was unavailable (HTTP 429, usage credits), so this review ran on Sonnet, which is still a different model from the builder. Reviewers do not edit code; nothing outside this file was changed.
 
-Reviewed commit: `03f20b6` (detached checkout in an isolated worktree). Range: `git diff phase-5-frontend..phase-6-release` (26 files). Read first: CLAUDE.md, README.md section 8 Phase 6, PHASE_COMPLETION_REPORT.md, docs/TRACEABILITY.md, docs/UAT.md, docs/release/PERFORMANCE.md, RELEASE_NOTES.md, CHANGELOG.md, KNOWN_LIMITATIONS.md, docs/reviews/phase-5-frontend-gate.md and the remediation log.
+Reviewed commit: `aaf04b2` (detached checkout of `origin/phase-6-release`, isolated worktree). Inputs: the builder log `docs/reviews/phase-6-release-remediation.md` and the diff `03f20b6..aaf04b2`.
 
-## What I ran
+## Round 1 summary
+
+Round 1 reviewed `03f20b6` and returned FAIL: no Critical, one Important (I-1: `docs/UAT.md` claimed steps 12 and 13 and parts of 2, 9 and 10 were automated, but the tests did not assert them) and eight Minor findings (M-1 to M-8). Everything else in round 1 held and is not repeated here: exit criteria supported with real evidence, owner acceptance and the owner signature correctly not claimed, security and privacy probes clean, no detector changed in Phase 6.
+
+## What I ran in round 2
 
 | Check | Command | Result |
 |---|---|---|
-| Python suite | `/home/claude/flare/.venv/bin/python -m pytest -q` (worktree root) | `290 passed, 2 skipped, 1 warning in 62.02s` (the 2 skips are the macOS-only sandbox-exec tests) |
+| Python suite | `/home/claude/flare/.venv/bin/python -m pytest -q` (worktree root) | `291 passed, 2 skipped, 1 warning in 63.55s` (round 1: 290; +1 is the new venv-precedence test; skips are the macOS-only tests) |
 | Frontend | `cd frontend && npm ci && npm test && npm run build` | 38 tests passed in 3 files; build succeeded |
-| E2E | `PYTHON=/home/claude/flare/.venv/bin/python npx playwright test` | `11 passed (36.9s)` (real server, port 8765, real solc and Slither; includes new privacy.spec.ts and axe at phone width) |
-| CI | `gh run view 46293665104` | release-check, test, frontend, e2e, macos x2, network-isolation-diagnosis x2 all green; merge-gate skipped (pull_request only) |
-| CI performance numbers | `gh run view 46293665104 --log` | Log lines match PERFORMANCE.md CI table exactly (0.275/0.319, 0.274/0.275, 0.275/0.388, 0.274/0.278, health 0.9 ms) |
-| Container perf numbers | read `docs/release/perf-linux-x86_64-container.json` | Matches the container table in PERFORMANCE.md |
-| Compiler fix, without the fix | copied the tree to the scratchpad, restored `flare/compiler.py` from `phase-5-frontend`, ran `env -u VIRTUAL_ENV pytest tests/test_compiler_location.py` | `1 failed`: `- /root/.solc-select/artifacts` vs `+ /home/claude/flare/.venv/.solc-select/artifacts`. The test is meaningful. |
-| Live probes | own server on 8798 with a temporary FLARE_DB_PATH | see "Security and privacy probes" |
+| E2E | `PYTHON=/home/claude/flare/.venv/bin/python npx playwright test` | `12 passed (37.2s)` (11 before plus the new About-content test; keyboard and benchmark tests are stronger) |
+| CI | `gh run view 46294912635` | test, frontend, e2e, release-check, macos x2, diagnosis x2 all green; merge-gate not run (pull_request only) |
+| Venv precedence | `VIRTUAL_ENV=/tmp/otherenv python -c "import flare.compiler; ... print(ARTIFACTS_DIR)"` | now `/home/claude/flare/.venv/.solc-select/artifacts` (round 1: `/tmp/otherenv/.solc-select/artifacts`) |
+| New tests fail without the fix | copied the tree to the scratchpad with the Phase 5 `flare/compiler.py`, ran `env -u VIRTUAL_ENV pytest tests/test_compiler_location.py` | `2 failed` (both the activation test and the new other-venv test) |
+| Real data behind the Benchmark page changes | read `benchmark/results/blind-1/metrics.json` | the keys the page reads exist: `safe_or_clean_flagged_in_any_category` = `[wf_s3_bounded_array -> Transfer Logic]`; Transfer Logic "flagged on other categories" = `[wf_v1_lottery, wf_v2_dividends]` |
+
+## Status of each round-1 finding
+
+| ID | Status | Evidence |
+|---|---|---|
+| I-1 UAT automation overclaim | **Closed** | `docs/UAT.md` now has a step-by-step table naming the test for each step, and says plainly that step 13 fills the source in one step instead of typing it. Each previously unsupported expectation now has an assertion, and all pass in my run: "What to change:" visible (`scan.spec.ts:13`); 95% interval per category compared with `recall_95ci_wilson` in `metrics.json` (`scan.spec.ts:75-76`); About page content for categories, P2, ETH only, "never written to the database", stored fields and approved use (`scan.spec.ts:128-139`); step 9 start-server advice asserted (`pages.test.tsx:74`); keyboard test now runs the whole flow (skip link, name field with computed outline, source, Run scan by Enter, Tab to Download PDF, outline checked, Enter triggers a download) and its title matches. The doc also says the tests are not user acceptance. |
+| M-1 other active venv redirects compilers | **Closed** | `flare/compiler.py:18` is now unconditional inside a venv; probe above; new test `test_another_activated_venv_does_not_redirect_flares_compilers` fails on the old code. |
+| M-2 no upgrade note | **Closed** | Present in CHANGELOG ("Upgrade note"), RELEASE_NOTES ("Upgrading") and KNOWN_LIMITATIONS ("Compilers live inside the virtual environment"). |
+| M-3 limitations title | **Closed** | `KNOWN_LIMITATIONS.md:1` reads "release 1.0.0". |
+| M-4 release-check lighter than claimed | **Closed** | `ci.yml` release-check now runs the full `pytest -q` from the clean install and `.venv/bin/flare scan tests/fixtures/locked_ether.sol` without activation, requiring exit code 1; green in run 46294912635. |
+| M-5 load test could pass without a 429 | **Closed** | `tests/test_release_load.py` uses 12 simultaneous scans and asserts `codes.count(429) >= 1`. It passed in my suite run. (Residual: the 429 depends on scan time exceeding thread start-up; with 12 threads at a limit of 2 I saw `[200, 200, 429 x10]` in round 1 and a pass now. Acceptable.) |
+| M-6 perf script skipping; 4 s sentence | **Closed** | `scripts/perf_baseline.py` exits on a missing fixture; PERFORMANCE.md attributes the 4 s to the container ("not seen in CI") and states 10 runs per case so p95 is in practice the slowest. |
+| M-7 blind-1 metadata says 0.1.0 | **Ruling accepted** | The run was produced by 0.1.0 code and the file records that truthfully; the page shows it as the run's version. Rewriting it would falsify provenance. No action needed. |
+| M-8 one damaged run hides all runs | **Ruling accepted** | Failing closed on damaged research data, with an error that names the run, is a reasonable design for a one-run repository. The behaviour is tested (`test_benchmark_with_damaged_metrics_says_so`). |
+
+Non-QA changes in this round that I also read, because they touch user-facing claims: the Benchmark page now carries a "How to read these numbers" panel, precision with counts, per-category cross-flags and a list of safe or clean contracts flagged in any category, all read from `metrics.json` (unit test asserts each; the real keys exist, see above); the About page and release notes name pattern P2 and the Percent Finance incident; FR-10 and D-18 are marked "builder ruling, awaiting owner confirmation" in TRACEABILITY, PHASE_COMPLETION_REPORT and RELEASE_NOTES; the Phase 4 PDF row now says PDF arrived in Phase 5. These are accurate against the code and the data. The separate research review (`docs/reviews/phase-6-release-research.md`) is another department's file and is not judged here.
+
+## Regression check
+
+- All suites that passed in round 1 still pass (Python, Vitest, build, Playwright); the e2e set grew from 11 to 12 tests, all green.
+- Changes to product code are limited to `flare/compiler.py` (one condition), the Benchmark and About pages (static text and fields already in `metrics.json`). No API, sandbox, privacy or detector code changed (`git diff 03f20b6..aaf04b2 --stat` under flare/ shows only `compiler.py`). The round-1 security probes (headers, traversal, source leakage, failed scan with no level) cover code that is unchanged; `privacy.spec.ts` passed again.
+- The compiler change cannot affect the sandboxed worker: `worker_env` still passes only PATH, LANG, LC_ALL, LC_CTYPE (`flare/sandbox.py:29`), and the worker receives the solc path explicitly.
 
 ## Findings
 
@@ -23,92 +48,24 @@ Reviewed commit: `03f20b6` (detached checkout in an isolated worktree). Range: `
 None.
 
 ### Important
+None open.
 
-**I-1. docs/UAT.md overclaims what the automated tests cover (steps 12 and 13, and parts of 2, 9, 10).**
-`docs/UAT.md` "Automated coverage of this script": "Steps 2-8 and 10-14 are automated in `frontend/e2e/*.spec.ts` against a real server ... step 9 is covered by `frontend/tests/pages.test.tsx`." The tests do not support this for several steps:
-- Step 12 (About and privacy shows what is checked, not checked, what is stored, the local-only approval): no test reads the About page content. `grep -n "about" frontend/e2e/*.ts` finds only the axe loops (`scan.spec.ts:87`, `responsive.spec.ts:7`); the unit test (`frontend/tests/pages.test.tsx:238-241`) checks only the "About FLARE" heading and the nav `aria-current`. Axe proves accessibility, not content.
-- Step 13 (keyboard only for steps 2-3: every control reachable with Tab, focus visible, skip link works): the only test is `frontend/e2e/scan.spec.ts:96-103`. It presses Tab, checks the skip link has focus, presses Enter, Tab once more and checks the "File name" field has focus. It never runs a scan or reaches the download links by keyboard and does not check that focus is visible. Its title, "keyboard users can reach the form and run a scan", also says more than the body does.
-- Step 2 expects the "What to change" text: not asserted (`scan.spec.ts:7-14` checks the verdict, the compartment count and FL-MR-001).
-- Step 9 expects "with how to start it": the unit test (`pages.test.tsx:72`) asserts only "could not be reached".
-- Step 10 expects the 95% interval: the e2e test (`scan.spec.ts:68-76`) checks recall, counts and one caveat, not the interval.
+### Minor (new or remaining)
 
-Per the review brief, an unsupported claim in the docs is Important. The same sentence is the basis of PHASE_COMPLETION_REPORT.md ("automated against a real server") and the traceability of the UAT row.
-Fix (either): narrow the sentence to the steps and assertions actually tested and mark 12, 13 and the sub-expectations above as manual-only; or add the tests (About page text assertions; a keyboard test that tabs to Run scan, activates it with Enter and reaches a download link; assertions for "What to change" and the interval) and rename the keyboard test.
-
-### Minor
-
-**M-1. The compiler-location fix does nothing when a different venv is active.** `flare/compiler.py:18` only sets `VIRTUAL_ENV` when it is absent. Running FLARE's interpreter while another venv is activated:
-```
-$ VIRTUAL_ENV=/tmp/otherenv .venv/bin/python -c "import flare.compiler; from solc_select import constants as c; print(c.ARTIFACTS_DIR)"
-/tmp/otherenv/.solc-select/artifacts
-```
-So `/path/FLARE/.venv/bin/flare scan` run from a shell with some other venv active looks in the wrong place and fails `UNSUPPORTED_COMPILER` (a clear failure, never a false result). The comment says "always use the venv's own directory", which is not what the code does. Setting `VIRTUAL_ENV = sys.prefix` unconditionally inside a venv would match the stated intent. The new test covers only the unset-versus-same-venv case.
-
-**M-2. Side effects of the fix are correct but undocumented.** Without VIRTUAL_ENV (verified): the path is now `<venv>/.solc-select/artifacts` and `VIRTUAL_ENV` is exported into the FLARE process environment. Checked: the sandboxed worker is not affected, because `worker_env` (`flare/sandbox.py:29,47`) passes only PATH, LANG, LC_ALL and LC_CTYPE, and the worker gets the compiler path explicitly (`flare/engine.py:74`). Outside a venv nothing changes (`sys.prefix == sys.base_prefix`). The one visible effect: anyone who installed compilers earlier under `~/.solc-select` (one exists on this machine) and runs un-activated now gets `UNSUPPORTED_COMPILER` until they run `python -m flare.compiler install` again. RUNNING.md says "kept inside .venv" but neither CHANGELOG nor RELEASE_NOTES mentions the move. Mutating `os.environ` at import time is also a library side effect.
-
-**M-3. KNOWN_LIMITATIONS.md is headed "as of Phase 5"** (line 1) in a 1.0.0 release; the file is otherwise current (SD-01, D-18, R-items). RELEASE_NOTES.md points readers to it. The title should say 1.0.0.
-
-**M-4. "Release tests pass from a clean setup" is evidenced by the smoke script and probes, not by the test suite.** The `release-check` job (`ci.yml:102-132`) follows RUNNING.md (fresh venv, `pip install -e ".[dev]"`, `python -m flare.compiler install`, `npm ci && npm run build`, and, because each `run:` step is a new shell, runs un-activated, which is exactly the defect it found). It runs `phase4_smoke`, serves `/ui/`, `/benchmark`, `/recommendations` and the perf script. It does not run `pytest` or `npm test` (RUNNING.md's "Tests" block), and never runs `flare scan` (RUNNING.md's first command). The `test` job is also a fresh runner, so in practice the criterion holds. The wording in PHASE_COMPLETION_REPORT ("Release tests pass from a clean setup | CI job release-check") is a little stronger than the job. The `/ui/` check is only `grep '<div id="root">'`.
-
-**M-5. `tests/test_release_load.py` does not itself exercise the BUSY path.** It asserts `codes.count(200) >= 2` and that all others are 429/BUSY; if the machine serves the six scans fast enough, it passes with six 200s and never produces a 429. I verified BUSY live: 12 concurrent scans against the default limit of 2 gave `[200, 200, 429 x10]`. The doc's claim ("end as 200 or 429") is accurate; the test is just weaker than its docstring's "burst" intent.
-
-**M-6. `scripts/perf_baseline.py` silently skips a missing fixture** (`if not path.exists(): continue`), so a moved fixture would shrink the table without failing release-check. Also, PERFORMANCE.md's closing paragraph ("The first scan after start-up is slower (about 4 s here)") follows the CI table but describes the container measurement (CI p95 for the first case is 0.319 s). Wording only.
-
-**M-7. Published benchmark metadata says `flare_version: 0.1.0`** (`benchmark/results/blind-1/metrics.json:8`) while the product is 1.0.0. This is accurate for the run that produced it, and `test_release_reproducibility.py` does not compare versions, so it will not drift silently, but a reader may be confused. A one-line note in the Benchmark docs would help.
-
-**M-8. One damaged benchmark run hides all runs.** `_benchmark_runs()` raises `BENCHMARK_INVALID` (500) on the first bad file, so valid runs are also not served. Acceptable for a repository with one run; mention only.
-
-## Exit criteria check (README section 8, Phase 6)
-
-| Criterion | Verdict | Evidence and comment |
-|---|---|---|
-| Critical and high defects fixed or documented | Supported | Phase 5 minors M-1..M-6 closed (below); release-check defect fixed; open items in KNOWN_LIMITATIONS.md. This file is the Phase 6 gate. |
-| Release tests pass from a clean setup | Supported with M-4 | CI run 46293665104 green; the job follows RUNNING.md |
-| Research results reproduce from the repository | Supported | `tests/test_release_reproducibility.py` ran (not skipped) in my 290-pass run. It re-runs the real engine over the frozen corpus into a temp dir, asserts `tool_failures == []`, equal `corpus_sha256`, equal (id, categories, rules) for every contract and equal TP/FN/FP/recall/precision per category. It would fail if per_contract were empty or different. |
-| Privacy statements match tested behaviour | Supported | `privacy.spec.ts` plants a unique comment marker, scans through the real UI, checks all non-/ui/ response bodies (asserts more than one body was captured), the PDF/MD/JSON downloads, a reload, localStorage, sessionStorage and cookies (`"{}{}"`). Not vacuous. It tests comments only; identifiers and literals are covered by the existing Python tests. My own probe agrees (below). |
-| Artifact matches approved architecture | Supported | Single local process, 127.0.0.1, strict sandbox; `/health` reports version 1.0.0 and strict mode |
-| Known limitations visible to users | Supported | About page ("What it does not check", Sandbox, Approved use), result "Not checked" list, Benchmark caveats, KNOWN_LIMITATIONS.md (see M-3) |
-| Academic deliverables traceable | Supported | docs/TRACEABILITY.md; the test names it cites exist (I checked all of the Python ones by `grep "def <name>"`) and statuses are honest (FR-05 deferred, FR-10 out of scope) |
-| User acceptance | Correctly NOT claimed | UAT.md "Owner acceptance record" is blank and says "has not been recorded"; PHASE_COMPLETION_REPORT lists it as an owner action; RELEASE_NOTES "Before tagging" lists it. See I-1 for the separate overclaim about automation. |
-| Performance and load | Supported | PERFORMANCE.md numbers match the JSON and the CI log; described as machine-specific; no promise made |
-
-Also checked: the RISK_ACCEPTANCE owner signature is still blank (line 86) and the docs say so everywhere; nothing claims it is signed.
-
-## Phase 5 minor fixes
-
-| Item | Closed? | Would the test fail without the fix? |
-|---|---|---|
-| M-1 corrupt metrics.json | Yes, `BENCHMARK_INVALID` 500 naming the run | Yes: old behaviour was 404, the test asserts 500 and the code |
-| M-2 wrong-shaped metrics.json | Yes, shape validation (`flare/api.py:150-166`); 4 parametrised cases | Yes |
-| M-3 `/ui/%00` | Yes. Live: `/ui/%00` returns 404 NOT_FOUND | Yes: the test asserts 404 on two paths |
-| M-4 "None found" shown without a level | Yes, "Level not reported" | Yes: asserts the text and the absence of "None found" |
-| M-5 axe at phone width | Yes, added to `responsive.spec.ts`; it found and fixed a real issue (unfocusable scrollable table) | Yes (it failed first per the log; passes now in my e2e run) |
-| M-6 CORP and Permissions-Policy | Yes. Live `/health` headers include both | Yes |
-
-## Security and privacy probes (live, port 8798, temporary DB)
-
-- Headers on `/health`: CSP (`default-src 'self'; script-src 'self'; ... frame-ancestors 'none'`), nosniff, no-referrer, X-Frame-Options DENY, COOP and CORP same-origin, Permissions-Policy. All present.
-- Traversal: `/ui/%2e%2e/%2e%2e/pyproject.toml` and `/ui/..%2f..%2fpyproject.toml` return 404 NOT_FOUND; `/ui/../../etc/passwd` returns the SPA index (the literal `..` is resolved by the client or router; no file is read); `/results/../../etc/passwd` 404; `/results/abc` 422 INVALID_SCAN_ID; `POST /scan` with name `../../x.sol` is rejected 422.
-- Failed scan: `does_not_compile.sol` with a marker comment returned HTTP 200, `status: failed`, `overall_level: None`, no marker in the response. A scan with no pragma is 422 NO_PRAGMA.
-- Source leakage: scanned `locked_ether.sol` with `// SECRETMARK_Y`. The result (200, complete, High), the md, json and pdf reports, the server log and the SQLite file bytes contained the marker 0 times (`grep -c`, `strings | grep -c`).
-- Load: 12 concurrent scans at the default limit gave `[200, 200, 429 x10]`; the server stayed healthy.
-- No detector or rule files changed in this range (`git diff --stat` shows only api.py, compiler.py and `__init__.py` under flare/), so the frozen benchmark set cannot have been used for tuning in Phase 6.
-- Version 1.0.0 is consistent in `pyproject.toml`, `flare/__init__.py`, `frontend/package.json` and `/health`; the only remaining `0.1.0` strings are the recorded blind-1 run metadata (M-7) and a frontend test fixture.
+- **N-1 (informational).** UAT step 13 fills the source with `fill()` rather than typing it; this is disclosed in UAT.md and is reasonable. The keyboard test's "40 Tab presses" loop to reach the PDF link would fail loudly if the page grew far more focusable controls; no action needed.
+- **N-2 (informational).** `merge-gate` is not exercised on push runs; it needs the pull request. It will check `docs/reviews/phase-6-release-gate.md` for `Verdict: PASS`, which this file now carries. The check is by the owner's PR, not verified by me.
 
 ## Declined to judge
 
-- User acceptance: an owner action; not simulated and not claimed.
-- The owner's personal signature on RISK_ACCEPTANCE.md section 6: not mine to assess.
-- macOS behaviour on physical hardware, and the two macOS jobs' content: I relied on CI run 46293665104 being green and did not re-run macOS (no macOS host). UNVERIFIED locally.
-- Ubuntu 24.04 and later AppArmor behaviour: not reproducible on this host; CI evidence only.
-- Linux arm64 and qemu path (D-08): not tested.
-- Whether the performance numbers generalise: they are machine-specific by the document's own statement.
-- Quality of the research claims behind the six rules and the n=3 synthetic benchmark: outside Phase 6 scope; the limitation is documented.
-- Detector false-negative and false-positive probing with new contracts: no detector changed in this phase, so I did not repeat the Phase 2-4 analysis.
+- User acceptance and the owner's signature on `docs/security/RISK_ACCEPTANCE.md` section 6: owner actions, not simulated.
+- D-18 (no fetch by address): the owner's decision; I only checked that it is labelled as awaiting confirmation.
+- macOS (physical hardware and the two VM jobs), Ubuntu 24.04+ AppArmor, Linux arm64: CI evidence only, not re-run here. UNVERIFIED locally.
+- The research review's own findings and the owner-only research gaps it lists (MRP text, second labeller, other-analyser comparison): outside this department.
+- Generalisation of the performance numbers and of the n=3 synthetic benchmark: documented limits, not judged.
 
-## Release rating: 8 / 10
+## Release rating: 9 / 10
 
-Reasons for the score: all test layers pass locally and in CI on a real server; the release-check job found and fixed a genuine first-run defect, and the fix has a test that I confirmed fails without it; privacy and failed-scan behaviour held under my probes; no mock metrics; the benchmark is shown to reproduce; the docs are honest about the owner actions still open and about not being an audit. Points lost for the UAT automation overclaim (I-1), the incomplete compiler-location fix and its undocumented migration effect (M-1, M-2), a stale "as of Phase 5" title on the user-facing limitations file, and two tests (load, keyboard) that are weaker than their names.
+The round-1 Important finding is closed with real assertions rather than reworded claims; every Minor is closed or has a sound ruling; CI and my local runs agree (291 Python, 38 unit, 12 e2e); the clean-install job now runs the whole suite and the CLI without activating the venv, which is how the original release defect appeared. The remaining point is for what no reviewer can supply: owner acceptance, the risk signature, the D-18 confirmation, and hardware-level macOS evidence.
 
 Reviewer: qa-security-validation (Sonnet)
-Verdict: FAIL
+Verdict: PASS
