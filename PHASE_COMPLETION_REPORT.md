@@ -1,6 +1,6 @@
 # Phase completion report (Phases 1–6)
 
-Branches on GitHub (`KartikBuilds/FLARE`): `phase-1-backend-foundation` (green commit `d8069e6`, preserved unchanged) and `phase-2-4-closure` (all further work). Phases 5 and 6 are on `phase-5-frontend` and `phase-6-release` (each branched from the previous phase because `main` does not yet contain Phases 1–4). Nothing was pushed to `main`. Every `Verdict` file was written by an independent reviewer on a different model and committed unedited.
+Branches on GitHub (`KartikBuilds/FLARE`): `phase-1-backend-foundation` (green commit `d8069e6`, preserved unchanged), `phase-2-4-closure` (Phases 1–4), `phase-5-frontend` and `phase-6-release`, merged into `main` in that order on 2026-11-30 as PRs #1–#3 under the owner's written authorisation (no direct pushes to `main`, no force pushes). Every `Verdict` file was written by an independent reviewer agent and committed unedited. Reviewer models: Phases 1–4 rounds 1–2 ran on Opus, the same model as the builder; round 3 on Sonnet supplies the different-model review. Phases 5 and 6 and the release closure were reviewed on Sonnet (builder Opus). The planned Fable reviewer was unavailable (paid credits).
 A skipped test is never counted as a pass. Status vocabulary: **PASS**, **PASS WITH ACCEPTED LIMITATIONS**, **BLOCKED**.
 
 ## Summary
@@ -11,8 +11,8 @@ A skipped test is never counted as a pass. Status vocabulary: **PASS**, **PASS W
 | 2 Core analysis engine | **PASS WITH ACCEPTED LIMITATIONS** | 6 of 7 criteria evidenced. The risk-scoring criterion is **deferred to the first subsequent release by owner decision (SD-01, Option C)**; README amended; not implemented, not claimed as met |
 | 3 Security and reliability | **PASS WITH ACCEPTED LIMITATIONS** | All criteria satisfied. R-01 and R-06 fixed; R-11 audited; all 11 risks accepted by the owner in writing (2026-11-29 17:23 IST), conditional and limited to local trusted-machine use. Personal signature line left blank for the owner |
 | 4 Backend integration | **PASS** | All 7 criteria evidenced, including the live-server workflow on Linux and both macOS architectures |
-| 5 Frontend | see "Phase 5" below | Web interface on the verified API; unit, end-to-end, accessibility and build checks in CI |
-| 6 Verification and release | see "Phase 6" below | End-to-end, privacy, load, reproducibility and clean-setup release checks; UAT script; traceability; release notes |
+| 5 Frontend | **PASS** (gate Sonnet, merged PR #2) | Web interface on the verified API; unit, end-to-end, accessibility and build checks in CI |
+| 6 Verification and release | **PASS WITH ACCEPTED LIMITATIONS** (QA and research gates Sonnet, merged PR #3); owner hands-on UAT not recorded | End-to-end, privacy, load, reproducibility and clean-setup release checks; UAT script; traceability; release notes |
 | **Overall (Phases 1–4)** | **PASS WITH ACCEPTED LIMITATIONS** | Limitations: numeric score deferred (SD-01); risks R-01 to R-11 accepted for local trusted-machine use only; no physical-Mac testing; shared, untrusted-source or public deployment not approved |
 
 ## Evidence environments (all CI on GitHub-hosted runners; none on a physical Mac)
@@ -138,7 +138,7 @@ Later commits change only documentation and add `tests/test_apparmor_profile.py`
 - macOS: `test_memory_exhaustion_is_a_failure_not_a_result`, `test_memory_limit_stops_large_allocation`: the memory limit is not enforced on macOS (probe false). Not counted as passes.
 
 ## Remaining release blockers
-None for the approved scope (local, trusted-machine use). **Not approved:** shared, untrusted-source or public deployment (blocked by R-02, R-03, R-07: sandbox is not a security boundary, no macOS memory limit, no rate limiting). Remaining owner actions: the personal signature in `docs/security/RISK_ACCEPTANCE.md` section 6, the user acceptance record in `docs/UAT.md`, and merging PR #1 and the Phase 5 and 6 pull requests.
+None for the approved scope (local, trusted-machine use). **Not approved:** shared, untrusted-source or public deployment (blocked by R-02, R-03, R-07: sandbox is not a security boundary, no macOS memory limit, no rate limiting). Remaining owner actions: the personal signature in `docs/security/RISK_ACCEPTANCE.md` section 6, the user acceptance record in `docs/UAT.md`, and the research items in `docs/project-closure/OWNER_ACTION_REGISTER.md`. PRs #1–#3 were merged on 2026-11-30 under the owner's written authorisation.
 
 ## Deferred requirements
 - Numeric risk score (SD-01), to the first subsequent release.

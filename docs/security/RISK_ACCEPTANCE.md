@@ -44,7 +44,8 @@ Severity: **Critical** = plausible machine control or data loss, unmitigated; **
 | **R-08** Detector coverage is limited; a clean result can be wrong | Any user who reads "None found" as safety | High (over-reliance) | Wording is "None found", never "safe"; every result carries the disclaimer and a `not_checked` list. Inherent to a triage tool | High for over-reliance | Users may miss real vulnerabilities FLARE cannot see (P2 token locks, inline-assembly `delegatecall`, anything outside the 33-contract benchmark) | **Accept** and keep the wording everywhere; never describe FLARE as an audit | No, if the disclaimer stays |
 | **R-09** Numeric score deferred; coarse levels | Users comparing contracts | Low | **Deferred by owner (SD-01, Option C), README amended.** Only High, Medium or "None found" levels exist | Low | The original FR-05 requirement is not met in this release | **Accept** (already your decision) | No |
 | **R-10** Stored metadata identifies a file | Anyone who can read `~/.flare/flare.db` | Low | File name, SHA-256, size, and per finding up to five contract and function identifiers from the source (`where`). Comments, literals and statements are never stored (tested). **Corrected after the independent review (I-3): the earlier text omitted the identifiers.** Directory 0700, file 0600 | Low | Someone with file access can confirm a known contract was scanned | **Accept** | No |
-| **R-11** Dependencies not audited for vulnerabilities | Every user of the pinned versions | Medium (before audit) | **Done.** `pip-audit` 2.10.1 on FLARE's installed pinned dependencies: "No known vulnerabilities found" (run `46254151583`, local run 2026-11-29). Now a CI step. Finding: the first CI audit flagged `setuptools` 79.0.1 (PYSEC-2026-3447, GHSA-xmj3-9gf7-h52w). Nothing in FLARE requires setuptools at runtime; it is the runner's build tooling, updated in the CI step. `pyproject` build backend is `setuptools>=68` (not pinned with `==`, build-time only) | Low-Medium (new advisories appear over time; the audit only checks known ones) | A future advisory is caught by CI, not prevented | **Accept**; keep the audit step | No |
+| **R-11** Dependencies not audited for vulnerabilities | Every user of the pinned versions | Medium (before audit) | **Done.** `pip-audit` 2.10.1 on FLARE's installed pinned dependencies: "No known vulnerabilities found" (run `46254151583`, local run 2026-11-29). Now a CI step. Finding: the first CI audit flagged `setuptools` 79.0.1 (PYSEC-2026-3447, GHSA-xmj3-9gf7-h52w). Nothing in FLARE requires setuptools at runtime; it is the runner's build tooling, updated in the CI step. `pyproject` build backend is `setuptools==84.2.1` (build-time only) | Low-Medium (new advisories appear over time; the audit only checks known ones) | A future advisory is caught by CI, not prevented | **Accept**; keep the audit step | No |
+| **R-12** Local web interface reachable from the browser (added at release closure, Phases 5–6) | Results readable by a malicious web page through DNS rebinding; cross-site POSTs | Medium (before fix) | **Fixed.** The server answers only to `127.0.0.1`, `localhost` and `[::1]` (400 `INVALID_HOST` otherwise; `tests/test_host_check.py`). Cross-site POSTs need a JSON content type, which forces a CORS preflight the server never grants. CSP `frame-ancestors 'none'`, `X-Frame-Options: DENY` | Low: another local process on the same machine can still call the API (same as R-02) | Same trust boundary as R-02 | Keep the host check and headers | No (local); a hosted deployment needs authentication |
 
 ## 4. Not claimed
 
@@ -82,5 +83,23 @@ Recorded from the owner's written message of 2026-11-29 17:23 IST. **Scope of ev
 **Fund-access classifications (owner confirmation, same message):** the four classifications remain research labels from `docs/CLASSIFICATIONS.md` and are not computed per finding. No inferred classification is attached to individual findings without a separately approved mapping and documented assumptions (D-17).
 
 **Wider scope remains unapproved:** R-02, R-03 and R-07 block any shared, untrusted-source or public use. Rate limiting (R-07) is required before shared or public deployment.
+
+### 6.1 Owner authorisation recorded at release closure (2026-11-30)
+
+On 2026-11-30 the owner wrote in the project conversation (approval method: written message in the
+Claude conversation that runs this project; not a signed document):
+
+> "I authorise the previously documented risk decisions and their stated conditions as the owner's
+> approval of those decisions."
+
+This authorisation covers R-01 to R-11 as written in this register on that date, including the
+corrected R-10 description (file name, SHA-256, size and up to five contract or function identifiers
+per finding), which was in this register before the authorisation was given. It did not change the
+substance of any risk. R-12 was found and fixed after that message; it is a mitigated risk under the
+same local-only scope and is listed for the owner's information.
+
+This record is not a personal signature. The repository's governance asks for one, so the line below
+is left for the owner to complete in person. Suggested entry: name, date, and "I have read section 3
+(R-01 to R-12) and section 6 and accept them for local use on a trusted machine only."
 
 Owner signature (personal; to be completed by the owner): ____________________  Date: ____________________

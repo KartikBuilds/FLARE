@@ -16,13 +16,14 @@ MAX_LINES = 3_000
 # Strings and comments, matched together so a quote inside a comment (or a
 # comment marker inside a string) is handled correctly.
 _STRIP = re.compile(
-    r'"(?:\\.|[^"\\\n])*"'      # double-quoted string
-    r"|'(?:\\.|[^'\\\n])*'"     # single-quoted string
-    r"|//[^\n]*"                # line comment
+    r'"(?:\\.|[^"\\\n\r])*"'    # double-quoted string
+    r"|'(?:\\.|[^'\\\n\r])*'"   # single-quoted string
+    r"|//[^\n\r]*"              # line comment (solc also ends it at a bare \r)
     r"|/\*.*?\*/",              # block comment
     re.DOTALL,
 )
 _IMPORT = re.compile(r"\bimport\b")
+_DECLARATION = re.compile(r"\b(?:contract|library|interface)\s+[A-Za-z_$]")
 _PRAGMA = re.compile(r"\bpragma\s+solidity\s+([^;]+);")
 
 
@@ -76,6 +77,8 @@ def validate_text(name: str, raw: bytes, max_bytes: int = MAX_BYTES, max_lines: 
     pragmas = [" ".join(m.group(1).split()) for m in _PRAGMA.finditer(code)]
     if not pragmas:
         raise FlareError("NO_PRAGMA", "The file has no `pragma solidity` version line.")
+    if not _DECLARATION.search(code):
+        raise FlareError("NO_CONTRACT", "The file declares no contract, library or interface, so there is nothing to analyse.")
 
     return SourceFile(
         name=name,
@@ -91,7 +94,7 @@ def load_source(path: Path) -> SourceFile:
     path = Path(path)
     if not path.is_file():
         raise FlareError("FILE_NOT_FOUND", "The input file does not exist.")
-    if path.suffix.lower() != ".sol":
+    if path.suffix != ".sol":
         raise FlareError("UNSUPPORTED_FILE_TYPE", "Only Solidity (.sol) files are supported.")
     if path.stat().st_size > MAX_BYTES:
         raise FlareError("FILE_TOO_LARGE", f"The file exceeds {MAX_BYTES:,} bytes.")

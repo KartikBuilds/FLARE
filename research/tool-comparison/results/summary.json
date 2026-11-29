@@ -1,0 +1,775 @@
+{
+  "mapping_mythril_swc": {
+    "104": "Transfer Logic",
+    "112": "Library Dependencies",
+    "113": "Withdrawal Failures"
+  },
+  "mapping_slither_stock": {
+    "calls-loop": "Withdrawal Failures",
+    "controlled-delegatecall": "Library Dependencies",
+    "delegatecall-loop": "Library Dependencies",
+    "locked-ether": "Missing Recovery",
+    "unchecked-transfer": "Transfer Logic"
+  },
+  "mythril_execution_timeout_s": 120,
+  "mythril_version": "Mythril version v0.24.8",
+  "per_contract": [
+    {
+      "category": null,
+      "flare": [],
+      "id": "clean_counter",
+      "label": "clean",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [],
+      "slither_stock": [],
+      "slither_stock_detectors": []
+    },
+    {
+      "category": null,
+      "flare": [],
+      "id": "clean_owned_vault",
+      "label": "clean",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": null,
+      "flare": [],
+      "id": "clean_simple_token",
+      "label": "clean",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [],
+      "slither_stock": [],
+      "slither_stock_detectors": []
+    },
+    {
+      "category": "Library Dependencies",
+      "flare": [],
+      "id": "ld_s1_vault_with_exit",
+      "label": "safe",
+      "mythril": [
+        "Library Dependencies"
+      ],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107",
+        "112",
+        "114"
+      ],
+      "slither_stock": [
+        "Library Dependencies"
+      ],
+      "slither_stock_detectors": [
+        "controlled-delegatecall",
+        "low-level-calls",
+        "missing-zero-check",
+        "naming-convention"
+      ]
+    },
+    {
+      "category": "Library Dependencies",
+      "flare": [],
+      "id": "ld_s2_nonpayable_router",
+      "label": "safe",
+      "mythril": [
+        "Library Dependencies"
+      ],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "112"
+      ],
+      "slither_stock": [
+        "Library Dependencies"
+      ],
+      "slither_stock_detectors": [
+        "controlled-delegatecall",
+        "low-level-calls",
+        "missing-zero-check",
+        "naming-convention"
+      ]
+    },
+    {
+      "category": "Library Dependencies",
+      "flare": [],
+      "id": "ld_s3_upgradeable_proxy",
+      "label": "safe",
+      "mythril": [
+        "Library Dependencies"
+      ],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "112"
+      ],
+      "slither_stock": [
+        "Library Dependencies"
+      ],
+      "slither_stock_detectors": [
+        "controlled-delegatecall",
+        "immutable-states",
+        "low-level-calls",
+        "missing-zero-check"
+      ]
+    },
+    {
+      "category": "Library Dependencies",
+      "flare": [
+        "Library Dependencies"
+      ],
+      "id": "ld_v1_parity_wallet",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "105",
+        "106"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "arbitrary-send-eth",
+        "low-level-calls",
+        "missing-zero-check",
+        "suicidal"
+      ]
+    },
+    {
+      "category": "Library Dependencies",
+      "flare": [
+        "Library Dependencies"
+      ],
+      "id": "ld_v2_immutable_lib",
+      "label": "vulnerable",
+      "mythril": [
+        "Library Dependencies"
+      ],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "112"
+      ],
+      "slither_stock": [
+        "Library Dependencies"
+      ],
+      "slither_stock_detectors": [
+        "controlled-delegatecall",
+        "low-level-calls",
+        "missing-zero-check",
+        "naming-convention"
+      ]
+    },
+    {
+      "category": "Library Dependencies",
+      "flare": [
+        "Library Dependencies"
+      ],
+      "id": "ld_v3_ctor_logic",
+      "label": "vulnerable",
+      "mythril": [
+        "Library Dependencies"
+      ],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "112"
+      ],
+      "slither_stock": [
+        "Library Dependencies"
+      ],
+      "slither_stock_detectors": [
+        "controlled-delegatecall",
+        "immutable-states",
+        "low-level-calls",
+        "missing-zero-check"
+      ]
+    },
+    {
+      "category": "Missing Recovery",
+      "flare": [],
+      "id": "mr_s1_vault",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107",
+        "114"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "Missing Recovery",
+      "flare": [],
+      "id": "mr_s2_forwarder",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "105",
+        "107"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "low-level-calls",
+        "missing-zero-check"
+      ]
+    },
+    {
+      "category": "Missing Recovery",
+      "flare": [],
+      "id": "mr_s3_killable",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "immutable-states"
+      ]
+    },
+    {
+      "category": "Missing Recovery",
+      "flare": [
+        "Missing Recovery"
+      ],
+      "id": "mr_v1_donation_box",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [],
+      "slither_stock": [
+        "Missing Recovery"
+      ],
+      "slither_stock_detectors": [
+        "locked-ether"
+      ]
+    },
+    {
+      "category": "Missing Recovery",
+      "flare": [
+        "Missing Recovery"
+      ],
+      "id": "mr_v2_receive_only",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [],
+      "slither_stock": [
+        "Missing Recovery"
+      ],
+      "slither_stock_detectors": [
+        "locked-ether"
+      ]
+    },
+    {
+      "category": "Missing Recovery",
+      "flare": [
+        "Missing Recovery"
+      ],
+      "id": "mr_v3_crowdsale",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [],
+      "slither_stock": [
+        "Missing Recovery"
+      ],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "locked-ether"
+      ]
+    },
+    {
+      "category": "State Transitions",
+      "flare": [],
+      "id": "st_s1_ungated_withdraw",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107",
+        "114"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "State Transitions",
+      "flare": [],
+      "id": "st_s2_refund_when_closed",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107",
+        "114"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "State Transitions",
+      "flare": [],
+      "id": "st_s3_pausable_with_unpause",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107",
+        "114"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "State Transitions",
+      "flare": [
+        "State Transitions"
+      ],
+      "id": "st_v1_closeable_vault",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107",
+        "114"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "State Transitions",
+      "flare": [
+        "State Transitions"
+      ],
+      "id": "st_v2_pause_no_unpause",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107",
+        "114"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "State Transitions",
+      "flare": [
+        "State Transitions"
+      ],
+      "id": "st_v3_failed_funding",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "105",
+        "107"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "arbitrary-send-eth",
+        "immutable-states",
+        "low-level-calls",
+        "missing-zero-check"
+      ]
+    },
+    {
+      "category": "Transfer Logic",
+      "flare": [],
+      "id": "tl_s1_call_payout",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107",
+        "114"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "Transfer Logic",
+      "flare": [],
+      "id": "tl_s2_transfer_with_rescue",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "114"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "Transfer Logic",
+      "flare": [],
+      "id": "tl_s3_checked_token_vault",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "reentrancy-benign"
+      ]
+    },
+    {
+      "category": "Transfer Logic",
+      "flare": [
+        "Transfer Logic"
+      ],
+      "id": "tl_v1_escrow",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "114"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": []
+    },
+    {
+      "category": "Transfer Logic",
+      "flare": [
+        "Transfer Logic"
+      ],
+      "id": "tl_v2_splitter",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "105"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "arbitrary-send-eth",
+        "immutable-states",
+        "missing-zero-check"
+      ]
+    },
+    {
+      "category": "Transfer Logic",
+      "flare": [
+        "Transfer Logic"
+      ],
+      "id": "tl_v3_token_vault",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107"
+      ],
+      "slither_stock": [
+        "Transfer Logic"
+      ],
+      "slither_stock_detectors": [
+        "immutable-states",
+        "reentrancy-benign",
+        "unchecked-transfer"
+      ]
+    },
+    {
+      "category": "Withdrawal Failures",
+      "flare": [],
+      "id": "wf_s1_pull_payments",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107",
+        "114"
+      ],
+      "slither_stock": [],
+      "slither_stock_detectors": [
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "Withdrawal Failures",
+      "flare": [],
+      "id": "wf_s2_loop_skips_failures",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "105",
+        "107",
+        "114"
+      ],
+      "slither_stock": [
+        "Withdrawal Failures"
+      ],
+      "slither_stock_detectors": [
+        "arbitrary-send-eth",
+        "cache-array-length",
+        "calls-loop",
+        "low-level-calls",
+        "reentrancy-benign"
+      ]
+    },
+    {
+      "category": "Withdrawal Failures",
+      "flare": [
+        "Transfer Logic"
+      ],
+      "id": "wf_s3_bounded_array",
+      "label": "safe",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "105",
+        "114"
+      ],
+      "slither_stock": [
+        "Withdrawal Failures"
+      ],
+      "slither_stock_detectors": [
+        "arbitrary-send-eth",
+        "cache-array-length",
+        "calls-loop"
+      ]
+    },
+    {
+      "category": "Withdrawal Failures",
+      "flare": [
+        "Transfer Logic",
+        "Withdrawal Failures"
+      ],
+      "id": "wf_v1_lottery",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "105",
+        "114"
+      ],
+      "slither_stock": [
+        "Withdrawal Failures"
+      ],
+      "slither_stock_detectors": [
+        "arbitrary-send-eth",
+        "cache-array-length",
+        "calls-loop"
+      ]
+    },
+    {
+      "category": "Withdrawal Failures",
+      "flare": [
+        "Transfer Logic",
+        "Withdrawal Failures"
+      ],
+      "id": "wf_v2_dividends",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "105",
+        "114"
+      ],
+      "slither_stock": [
+        "Withdrawal Failures"
+      ],
+      "slither_stock_detectors": [
+        "arbitrary-send-eth",
+        "cache-array-length",
+        "calls-loop"
+      ]
+    },
+    {
+      "category": "Withdrawal Failures",
+      "flare": [
+        "Withdrawal Failures"
+      ],
+      "id": "wf_v3_refunds",
+      "label": "vulnerable",
+      "mythril": [],
+      "mythril_ok": true,
+      "mythril_swc": [
+        "107",
+        "114"
+      ],
+      "slither_stock": [
+        "Withdrawal Failures"
+      ],
+      "slither_stock_detectors": [
+        "cache-array-length",
+        "calls-loop",
+        "low-level-calls"
+      ]
+    }
+  ],
+  "scores": {
+    "flare": {
+      "Library Dependencies": {
+        "controls": 6,
+        "detected": 3,
+        "false_alarms": 0,
+        "missed": [],
+        "vulnerable": 3
+      },
+      "Missing Recovery": {
+        "controls": 6,
+        "detected": 3,
+        "false_alarms": 0,
+        "missed": [],
+        "vulnerable": 3
+      },
+      "State Transitions": {
+        "controls": 6,
+        "detected": 3,
+        "false_alarms": 0,
+        "missed": [],
+        "vulnerable": 3
+      },
+      "Transfer Logic": {
+        "controls": 6,
+        "detected": 3,
+        "false_alarms": 0,
+        "missed": [],
+        "vulnerable": 3
+      },
+      "Withdrawal Failures": {
+        "controls": 6,
+        "detected": 3,
+        "false_alarms": 0,
+        "missed": [],
+        "vulnerable": 3
+      }
+    },
+    "mythril": {
+      "Library Dependencies": {
+        "controls": 6,
+        "detected": 2,
+        "false_alarms": 3,
+        "missed": [
+          "ld_v1_parity_wallet"
+        ],
+        "vulnerable": 3
+      },
+      "Missing Recovery": {
+        "controls": 6,
+        "detected": 0,
+        "false_alarms": 0,
+        "missed": [
+          "mr_v1_donation_box",
+          "mr_v2_receive_only",
+          "mr_v3_crowdsale"
+        ],
+        "vulnerable": 3
+      },
+      "State Transitions": {
+        "controls": 6,
+        "detected": 0,
+        "false_alarms": 0,
+        "missed": [
+          "st_v1_closeable_vault",
+          "st_v2_pause_no_unpause",
+          "st_v3_failed_funding"
+        ],
+        "vulnerable": 3
+      },
+      "Transfer Logic": {
+        "controls": 6,
+        "detected": 0,
+        "false_alarms": 0,
+        "missed": [
+          "tl_v1_escrow",
+          "tl_v2_splitter",
+          "tl_v3_token_vault"
+        ],
+        "vulnerable": 3
+      },
+      "Withdrawal Failures": {
+        "controls": 6,
+        "detected": 0,
+        "false_alarms": 0,
+        "missed": [
+          "wf_v1_lottery",
+          "wf_v2_dividends",
+          "wf_v3_refunds"
+        ],
+        "vulnerable": 3
+      }
+    },
+    "slither_stock": {
+      "Library Dependencies": {
+        "controls": 6,
+        "detected": 2,
+        "false_alarms": 3,
+        "missed": [
+          "ld_v1_parity_wallet"
+        ],
+        "vulnerable": 3
+      },
+      "Missing Recovery": {
+        "controls": 6,
+        "detected": 3,
+        "false_alarms": 0,
+        "missed": [],
+        "vulnerable": 3
+      },
+      "State Transitions": {
+        "controls": 6,
+        "detected": 0,
+        "false_alarms": 0,
+        "missed": [
+          "st_v1_closeable_vault",
+          "st_v2_pause_no_unpause",
+          "st_v3_failed_funding"
+        ],
+        "vulnerable": 3
+      },
+      "Transfer Logic": {
+        "controls": 6,
+        "detected": 1,
+        "false_alarms": 0,
+        "missed": [
+          "tl_v1_escrow",
+          "tl_v2_splitter"
+        ],
+        "vulnerable": 3
+      },
+      "Withdrawal Failures": {
+        "controls": 6,
+        "detected": 3,
+        "false_alarms": 2,
+        "missed": [],
+        "vulnerable": 3
+      }
+    }
+  },
+  "slither_version": "0.11.6 (from benchmark/results/blind-1)"
+}

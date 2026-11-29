@@ -7,17 +7,16 @@ fund-lock categories it hits, where, and what to change.
 
 ## Tokens
 
-| Name | Hex | Role |
-|---|---|---|
-| Slate paper | `#EEF1F4` | page background (light) |
-| Ink | `#18212B` | text |
-| Cobalt | `#2742C7` | actions, links, focus ring |
-| Seal red | `#A8231C` | High severity |
-| Ochre | `#7A5200` | Medium severity, warnings |
-| Verdigris | `#1E6A65` | "None found", enforced controls |
+| Token | Light | Dark | Role |
+|---|---|---|---|
+| Paper / ink | White `#FFFFFF` / Black `#000000` | Black `#000000` / White `#FFFFFF` | page and text (official palette) |
+| Accent | Violet `#7D39EB` | Lime `#C6FF33` | links, focus ring, actions (official palette) |
+| Highlight | Lime `#C6FF33` behind black text | same | "None found" chip, sandbox OK badge (official palette) |
+| High (functional) | `#B3261E` on `#FBE4E2` | `#FF8F86` on `#3A1513` | High severity |
+| Medium (functional) | `#8A5A00` on `#F8ECD4` | `#E6B85C` on `#33270C` | Medium severity, warnings |
 
-Dark mode swaps paper/ink (`#121820` / `#E4E9EF`) and lightens the signal colours to keep
-4.5:1 contrast. Severity is never conveyed by colour alone: every chip carries its word.
+Severity colours are functional, not brand, and never the only signal. Contrast is checked by
+`frontend/tests/palette.test.ts`. Lime is never used as text on white (1.18:1).
 
 **Type:** Atkinson Hyperlegible (body and headings; designed for legibility, bundled locally
 through Fontsource, OFL) and JetBrains Mono only for things that are code: the source editor,

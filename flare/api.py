@@ -9,6 +9,7 @@ sample or invented findings.
 import json
 import logging
 import mimetypes
+import re
 import time
 import uuid
 from pathlib import Path
@@ -32,6 +33,11 @@ log = logging.getLogger("flare.api")
 _REPO = Path(__file__).resolve().parent.parent
 BENCHMARK_RESULTS = _REPO / "benchmark" / "results"
 WEB_DIST = Path(__file__).resolve().parent / "web" / "dist"
+# R-12: answer only to loopback host names, so a web page that rebinds its own domain to 127.0.0.1
+# cannot read results through the user's browser.
+DEFAULT_ALLOWED_HOSTS = ("127.0.0.1", "localhost", "[::1]")
+ALLOWED_HOSTS = DEFAULT_ALLOWED_HOSTS
+_HOST = re.compile(r"(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d{1,5})?")
 CATEGORIES = ["Library Dependencies", "Withdrawal Failures", "Missing Recovery", "State Transitions", "Transfer Logic"]
 # Scripts only from this origin; styles from this origin (React sets no inline styles we rely on).
 _CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -185,10 +191,10 @@ def _benchmark_runs() -> list[dict]:
 
 
 def _check_name(name: str) -> None:
-    if (not name or len(name) > _MAX_NAME_LENGTH or "/" in name or "\\" in name
+    if (not name or len(name.encode("utf-8")) > _MAX_NAME_LENGTH or "/" in name or "\\" in name
             or any(ord(ch) < 32 or ord(ch) == 127 for ch in name)):
         raise FlareError("INVALID_FILE_NAME", "The file name must be a plain name without folders.")
-    if not name.lower().endswith(".sol"):
+    if not name.endswith(".sol"):
         raise FlareError("UNSUPPORTED_FILE_TYPE", "Only Solidity (.sol) files are supported.")
 
 
@@ -198,12 +204,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     body_limit = settings.max_bytes * 2 + 4096
     app = FastAPI(title="FLARE API", version=__version__, redoc_url=None)
     scans = ScanService(settings)
+    allowed_hosts = {h.lower() for h in ALLOWED_HOSTS}
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
         request_id = uuid.uuid4().hex
         request.state.request_id = request_id
         started = time.perf_counter()
+        match = _HOST.fullmatch(request.headers.get("host", "").lower())
+        if not match or match.group(1) not in allowed_hosts:
+            _log_request(request, request_id, 400, started)
+            return _secure(_envelope(400, "INVALID_HOST", "This server answers only on 127.0.0.1 or localhost.", request_id))
         if request.method == "POST":
             declared = request.headers.get("content-length", "")
             if declared.isdigit() and int(declared) > body_limit:

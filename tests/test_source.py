@@ -47,7 +47,9 @@ def test_nul(tmp_path):
 
 
 def test_limits_boundary(tmp_path):
-    load_source(write(tmp_path, PRAGMA + "\n" * (MAX_LINES - 1)))
+    # Exactly MAX_LINES lines. A contract line is included because a file with no declaration is
+    # rejected as NO_CONTRACT (review r3 M-6); the line count is unchanged.
+    load_source(write(tmp_path, PRAGMA + "contract A {}" + "\n" * (MAX_LINES - 1)))
     assert code_of(write(tmp_path, PRAGMA + "\n" * MAX_LINES + "x")) == "TOO_MANY_LINES"
 
 

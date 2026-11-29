@@ -32,6 +32,7 @@ Every control below is reported as enforced only when a probe on that host confi
 - **No scan by contract address (FR-10).** Paste or upload the source. Fetching from a block explorer needs outbound network access, which the local-first design excludes (D-18).
 - **Web interface needs a one-time build** with Node 22 (`npm ci && npm run build` in `frontend/`). Without it, `/ui/` answers 404 `UI_NOT_BUILT`.
 - **The web interface cannot cancel a running scan.** Leaving the page does not stop it; the result is stored when it finishes.
+- **Loopback host names only.** The server refuses requests whose `Host` is not `127.0.0.1`, `localhost` or `[::1]` (R-12), so opening it by machine name or LAN address does not work.
 - **No authentication.** Anyone who can reach the port can scan and read stored results. Approved for local use on a trusted machine only (R-02, R-07).
 - **Logs are plain text** with request fields attached as extras.
 - **Request bodies are read in full** before the field-level size check; a request with no Content-Length can be read up to the server's own limit.

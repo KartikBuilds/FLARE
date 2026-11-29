@@ -1,18 +1,27 @@
 :root {
-  --paper: #eef1f4;
-  --surface: #f8fafb;
-  --ink: #18212b;
-  --ink-soft: #4a5663;
-  --line: #c9d1da;
-  --cobalt: #2742c7;
-  --cobalt-ink: #ffffff;
-  --high: #a8231c;
-  --high-bg: #f7e3e1;
-  --medium: #7a5200;
-  --medium-bg: #f6ecd6;
-  --none: #1e6a65;
-  --none-bg: #dcefec;
-  --empty: #dde3e9;
+  /* Official FLARE palette (owner directive 2026-11-30): #000000, #7D39EB, #C6FF33, #FFFFFF.
+     Neutrals are greys between black and white. Severity colours are functional, not brand:
+     they are never the only signal (every chip carries its word). Contrast checked to WCAG AA. */
+  --black: #000000;
+  --violet: #7d39eb;
+  --lime: #c6ff33;
+  --white: #ffffff;
+
+  --paper: var(--white);
+  --surface: #f4f4f4;
+  --ink: var(--black);
+  --ink-soft: #5a5a5a;
+  --line: #d6d6d6;
+  --accent: var(--violet); /* links, focus, actions: 5.74:1 on white */
+  --accent-ink: var(--white); /* text on accent buttons: 5.74:1 */
+  --highlight: var(--lime); /* fills behind black text only (17.75:1); never text on white */
+  --high: #b3261e;
+  --high-bg: #fbe4e2;
+  --medium: #8a5a00;
+  --medium-bg: #f8ecd4;
+  --none: var(--black);
+  --none-bg: var(--lime);
+  --empty: #e6e6e6;
   --font: "Atkinson Hyperlegible", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
   --radius: 4px;
@@ -22,20 +31,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #121820;
-    --surface: #18202a;
-    --ink: #e4e9ef;
-    --ink-soft: #a5b0bc;
-    --line: #34404d;
-    --cobalt: #8ea2ff;
-    --cobalt-ink: #0e1420;
+    --paper: var(--black);
+    --surface: #141414;
+    --ink: var(--white);
+    --ink-soft: #a0a0a0;
+    --line: #333333;
+    --accent: var(--lime); /* 17.75:1 on black */
+    --accent-ink: var(--black);
     --high: #ff8f86;
-    --high-bg: #3a1c1a;
+    --high-bg: #3a1513;
     --medium: #e6b85c;
-    --medium-bg: #33290f;
-    --none: #6fd0c6;
-    --none-bg: #123230;
-    --empty: #232c37;
+    --medium-bg: #33270c;
+    --none: var(--black);
+    --none-bg: var(--lime);
+    --empty: #262626;
     color-scheme: dark;
   }
 }
@@ -81,7 +90,7 @@ p {
   margin: 0 0 0.9em;
 }
 a {
-  color: var(--cobalt);
+  color: var(--accent);
   text-underline-offset: 0.15em;
 }
 code,
@@ -90,7 +99,7 @@ code,
   font-size: 0.875em;
 }
 :focus-visible {
-  outline: 3px solid var(--cobalt);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 main:focus {
@@ -101,8 +110,8 @@ main:focus {
   position: absolute;
   left: -999px;
   top: 0.5rem;
-  background: var(--cobalt);
-  color: var(--cobalt-ink);
+  background: var(--accent);
+  color: var(--accent-ink);
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius);
   z-index: 10;
@@ -136,7 +145,8 @@ main:focus {
   height: 1.1rem;
   border: 3px solid var(--ink);
   border-radius: 2px;
-  box-shadow: inset 0 -0.35rem 0 var(--high);
+  background: var(--violet);
+  box-shadow: inset 0 -0.35rem 0 var(--lime);
 }
 .site-head nav ul {
   display: flex;
@@ -157,7 +167,7 @@ main:focus {
 }
 .site-head nav a[aria-current="page"] {
   color: var(--ink);
-  border-bottom-color: var(--cobalt);
+  border-bottom-color: var(--accent);
 }
 .badge {
   margin: 0 0 0 auto;
@@ -167,7 +177,9 @@ main:focus {
   border: 1px solid currentColor;
 }
 .badge-ok {
-  color: var(--none);
+  color: var(--black);
+  background: var(--lime);
+  border-color: var(--lime);
 }
 .badge-warn {
   color: var(--medium);
@@ -288,9 +300,9 @@ textarea:disabled {
   display: inline-block;
   font: inherit;
   font-weight: 700;
-  background: var(--cobalt);
-  color: var(--cobalt-ink);
-  border: 2px solid var(--cobalt);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 2px solid var(--accent);
   border-radius: var(--radius);
   padding: 0.6rem 1.3rem;
   cursor: pointer;
@@ -302,7 +314,7 @@ textarea:disabled {
 }
 .button-quiet {
   background: transparent;
-  color: var(--cobalt);
+  color: var(--accent);
 }
 .busy {
   display: flex;
@@ -316,7 +328,7 @@ textarea:disabled {
   width: 1rem;
   height: 1rem;
   border: 2px solid var(--line);
-  border-top-color: var(--cobalt);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
 }
@@ -353,7 +365,7 @@ textarea:disabled {
   border-left-color: var(--medium);
 }
 .panel-none {
-  border-left-color: var(--none);
+  border-left-color: var(--lime);
 }
 
 /* Result */
@@ -515,12 +527,12 @@ textarea:disabled {
   font-size: 1.0625rem;
 }
 .finding-rec {
-  border-left: 3px solid var(--cobalt);
+  border-left: 3px solid var(--accent);
   padding-left: 0.75rem;
 }
 details summary {
   cursor: pointer;
-  color: var(--cobalt);
+  color: var(--accent);
   margin-bottom: 0.5rem;
 }
 .plain-list {
@@ -554,7 +566,7 @@ details summary {
   color: var(--ink-soft);
 }
 .ok {
-  color: var(--none);
+  color: var(--ink);
   font-weight: 700;
 }
 .bad {
@@ -624,7 +636,7 @@ details summary {
   }
   .spinner {
     border-top-color: var(--line);
-    border-right-color: var(--cobalt);
+    border-right-color: var(--accent);
   }
 }
 

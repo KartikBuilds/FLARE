@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.0.0 (unreleased, pending owner merge)
+## 1.0.0 (2026-11-30)
+
+- Release closure: official palette; R-12 loopback-only Host check; `NO_CONTRACT`; file-name and
+  carriage-return fixes from the different-model review of PR #1; research deliverables and project
+  closure package (`docs/project-closure/`).
 
 - **Upgrade note:** the pinned compilers are now always looked up inside the virtual environment FLARE
   runs from. If you installed them before without activating the venv, run `python -m flare.compiler install` again.

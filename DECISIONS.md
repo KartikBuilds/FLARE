@@ -86,10 +86,11 @@ Each entry: decision, rationale, cost if wrong. Owner decisions are marked.
 - Decision: FLARE reports rule category and severity. The four fund-access classifications are applied by research judgment under written assumptions (`docs/CLASSIFICATIONS.md`, owner-approved) and are not computed per finding. No README exit criterion requires per-finding computation (FR-04 requires mapping to the five categories).
 - Cost if wrong: if the owner wants a per-rule assumed classification in results, that is a new feature needing an approved rule-to-classification mapping with stated assumptions.
 
-## D-18 FR-10 (fetch source by contract address) is outside this release (builder ruling, owner may override)
+## D-18 FR-10 (fetch source by contract address) is outside release 1.0.0 (builder ruling, confirmed by the owner 2026-11-30)
 - Decision: not implemented. FR-10 applies "if retained in the approved scope". Fetching verified source needs outbound requests to a third-party explorer and an API key, which the approved local-first architecture (D-01) and the no-network analysis posture exclude, and which would add a paid or rate-limited dependency against the ₹0 constraint.
 - Users paste or upload the source instead. Shown in KNOWN_LIMITATIONS.md and on the About page.
 - Cost if wrong: a later feature (an opt-in fetch that runs outside the sandbox and only passes text to the existing scan path).
+- Owner confirmation: given in writing in the project conversation on 2026-11-30 ("Confirm D-18 and keep FR-10 excluded from version 1.0.0"). FR-10 is deferred, not dropped; see docs/project-closure/FR10_DECISION.md.
 
 ## D-19 Web interface: static app served by the API on the same origin (builder ruling)
 - Decision: Vite + React + TypeScript, built into `flare/web/dist/` and served by FastAPI under `/ui/`. One local process, no CORS, no second server, no cloud. The prototype's Next.js/Tailwind stack (README §6, not approved) was not used: a static build needs no Node at run time.
