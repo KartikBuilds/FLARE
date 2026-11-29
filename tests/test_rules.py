@@ -31,5 +31,5 @@ def test_detector_map_is_derived_from_rules():
     assert DETECTOR_MAP == {r.detector: (r.category, r.severity) for r in RULES}
 
 
-def _skip_until_all_detectors_exist():
+def test_every_category_has_a_rule():
     assert {r.category for r in RULES} == CATEGORIES
