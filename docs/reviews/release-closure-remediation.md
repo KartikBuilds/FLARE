@@ -12,3 +12,4 @@ Round 1 (`release-closure-gate.md`, Sonnet): FAIL, 1 Important, 7 Minor. Committ
 | M-5 COMPLETE before evidence existed | Statuses now conditional on the PR #4 gate and post-merge CI | — |
 | M-6 R-11 build-backend text stale | Now `setuptools==84.2.1` | — |
 | M-7 design token table broken/stale | Rebuilt for the official palette, light and dark | — |
+- N-1 fixed (R-11 text), N-3 fixed (blank lines). N-2 (`localhost:99999` accepted) left: the port is not used for any decision and an out-of-range port cannot reach a socket.

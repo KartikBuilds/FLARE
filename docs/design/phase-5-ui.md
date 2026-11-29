@@ -18,8 +18,6 @@ fund-lock categories it hits, where, and what to change.
 Severity colours are functional, not brand, and never the only signal. Contrast is checked by
 `frontend/tests/palette.test.ts`. Lime is never used as text on white (1.18:1).
 
-
-
 **Type:** Atkinson Hyperlegible (body and headings; designed for legibility, bundled locally
 through Fontsource, OFL) and JetBrains Mono only for things that are code: the source editor,
 rule IDs, identifiers, hashes. Scale 1.25 (14, 16, 20, 25, 31, 39 px). Sentence case
