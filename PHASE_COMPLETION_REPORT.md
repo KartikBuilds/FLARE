@@ -1,22 +1,25 @@
 # Phase completion report (Phases 1–4)
 
-Branches on GitHub (`KartikBuilds/FLARE`): `phase-1-backend-foundation` (green commit `d8069e6`, preserved unchanged) and `phase-2-4-closure` (further changes). Phases 5 and 6 have not been started. Nothing has been pushed to `main`.
-A phase is marked **passed** only when every README exit criterion has evidence. A skipped test is never counted as a pass. Anything else is marked **not passed** with the reason.
+Branches on GitHub (`KartikBuilds/FLARE`): `phase-1-backend-foundation` (green commit `d8069e6`, preserved unchanged) and `phase-2-4-closure` (all further work). Nothing was pushed to `main`; no `Verdict: PASS` review file was created; Phases 5 and 6 are not started.
+A skipped test is never counted as a pass. Status vocabulary: **PASS**, **PASS WITH ACCEPTED LIMITATIONS**, **BLOCKED**.
 
 ## Summary
 
-| Phase | Status | Open criteria |
+| Phase | Status | Basis |
 |---|---|---|
-| 1 Backend foundation | **Passed** (all 8 criteria have evidence) | none |
-| 2 Core analysis engine | **Not passed** | Risk-scoring criterion **deferred by owner decision (SD-01, Option C)**; rescheduled, release not yet assigned. Phase 2 cannot pass against the README as written until the README records the deferral (not made). |
-| 3 Security and reliability | **Not passed** | Risk sign-off **pending individual owner review** of R-01 to R-11 (`docs/security/RISK_ACCEPTANCE.md`). macOS verification accepted as GitHub-hosted macOS VM evidence (not physical-Mac testing). R-01 surfacing implemented. |
-| 4 Backend integration | **All 7 criteria have evidence** | Depends on the Phase 2 and Phase 3 items above; not marked fully closed |
+| 1 Backend foundation | **PASS** | All 8 criteria evidenced; CI green |
+| 2 Core analysis engine | **PASS WITH ACCEPTED LIMITATIONS** | 6 of 7 criteria evidenced. The risk-scoring criterion is **deferred to the first subsequent release by owner decision (SD-01, Option C)**; README amended; not implemented, not claimed as met |
+| 3 Security and reliability | **BLOCKED** | One criterion unmet: "remaining risks documented and explicitly accepted or fixed". R-01 and R-06 are fixed; R-02, R-03, R-08 carry material residual risk and R-04, R-05, R-07, R-09, R-10, R-11 low residual risk, all awaiting the owner's decision. Not signed on the owner's behalf |
+| 4 Backend integration | **PASS** | All 7 criteria evidenced, including the live-server workflow on Linux and both macOS architectures |
+| **Overall** | **BLOCKED** | Single blocker: owner risk acceptance (`docs/security/RISK_ACCEPTANCE.md` section 6) |
 
-## Evidence environments
-- **GitHub Actions, ubuntu-latest (Ubuntu 26.04), Python 3.11, native x86-64:** commit `4ce7b9c`, run `46250959862`: **232 passed, 2 skipped** (both skips are macOS-only tests). The network-isolation test ran and passed there only after the runner's AppArmor restriction was relaxed (see Phase 3); the unmodified runner reports `network_isolation: false`.
-- **GitHub Actions, macOS (virtual machines, not physical hardware):** same run. `macos-latest`: macOS 26.7.2 arm64, **232 passed, 2 skipped**. `macos-15-intel`: macOS 15.7.9 x86-64, **232 passed, 2 skipped**. Skips on both: the memory-limit tests (not enforced on macOS) and the Linux-only `test_memory_limit_stops_large_allocation`. The network test, the write-restriction test, all six pinned-compiler execution tests and the live-server Phase 4 workflow **passed** on both.
-- **Native x86-64 Linux container, Python 3.11 and 3.13:** 232 passed, 2 skipped, at commit `4ce7b9c`.
-- **Not run:** physical Mac, arm64 Linux with the new tests, Windows.
+## Evidence environments (all CI on GitHub-hosted runners; none on a physical Mac)
+- **Linux, Ubuntu 26.04 (`ubuntu-latest`), Python 3.11, x86-64:** 252 passed, 2 skipped (the two macOS-only tests).
+- **macOS 26.7.2 arm64 (virtual machine):** 252 passed, 2 skipped (the two memory-limit tests; the control is not enforced on macOS).
+- **macOS 15.7.9 x86-64 (virtual machine):** 252 passed, 2 skipped (same two).
+- **Ubuntu 22.04 and 26.04 diagnosis jobs:** network-isolation behaviour, strict-mode refusal on the unmodified host, AppArmor profile experiment.
+- **Native x86-64 Linux container:** Python 3.11 and 3.13, 252 passed, 2 skipped; clean clone of the pushed branch at `325fcdd` (fresh venv, compilers installed): 252 passed, 2 skipped, Phase 4 smoke 8/8.
+- **Owner-accepted verification basis:** GitHub-hosted macOS VM results. **Physical-Mac testing did not occur.**
 
 ## Phase 1: Backend foundation
 
@@ -39,7 +42,7 @@ A phase is marked **passed** only when every README exit criterion has evidence.
 | Parser tests cover normal, empty, malformed and partial output | Met | `tests/test_parser.py` (6 tests) |
 | Every classification traceable to a rule and evidence | Met | `tests/test_rules.py`, `tests/test_classification.py`; each rule carries an evidence reference |
 | Unknown findings remain visible | Met | `tests/test_classification.py`; results carry an `unclassified` list |
-| **Risk scoring has boundary tests and a documented rationale** | **Formally pending an approved specification change** | No formula, weights or thresholds have been approved. Per the owner's instruction, the frontend shows severity only. This criterion cannot be marked complete without the formula, so Phase 2 is not passed. |
+| **Risk scoring has boundary tests and a documented rationale** | **Deferred (owner decision SD-01, Option C): not met, not claimed** | Deferred to the first subsequent release; README §9.5, FR-05 and the Phase 2 scope and exit-criterion text carry deferral markers. No formula invented. Current behaviour (overall level = highest classified severity) is pinned by `tests/test_overall_level.py` but is not the §9.5 score. Record: `docs/SPEC_DECISION_SD-01_RISK_SCORING.md`, D-15. |
 | Benchmark tables regenerable from saved raw outputs | Met | `scripts/run_benchmark.py`; `tests/test_benchmark_results.py` recomputes the saved metrics from the raw files |
 | Accuracy claims limited to the dataset and method | Met | `benchmark/README.md`, `KNOWN_LIMITATIONS.md` |
 
@@ -53,13 +56,13 @@ A phase is marked **passed** only when every README exit criterion has evidence.
 
 | Exit criterion | Status | Evidence |
 |---|---|---|
-| Isolation controls demonstrated by tests, not configuration | **Met where a control is enforced; three host limits remain, all documented** | Environment allow-list, process-group kill, CPU and file-size limits: pass on Linux and both macOS VMs. Memory limit: passes on Linux; **not enforced on macOS** (probe false, test skipped, not counted). Network isolation: passes through the real worker on `ubuntu-22.04` unmodified, on `ubuntu-latest` after relaxing `kernel.apparmor_restrict_unprivileged_userns`, and on both macOS VMs; **not enforced on an unmodified `ubuntu-latest`** (see network diagnosis below). macOS write restriction: passes through the real worker on both macOS VMs. |
+| Isolation controls demonstrated by tests, not configuration | **Met where a control is enforced; three host limits remain, all documented** | Environment allow-list, process-group kill, CPU and file-size limits: pass on Linux and both macOS VMs. Memory limit: passes on Linux; **not enforced on macOS** (probe false, test skipped, not counted). Network isolation: passes through the real worker on `ubuntu-22.04` unmodified, on `ubuntu-latest` after relaxing `kernel.apparmor_restrict_unprivileged_userns`, and on both macOS VMs; **not enforced on an unmodified `ubuntu-latest`** (see network diagnosis below), where strict mode refuses scans until the AppArmor profile in `docs/security/apparmor/flare-unshare` is installed (verified in CI run `46254151583`). macOS write restriction: passes through the real worker on both macOS VMs. |
 | Timeout and resource-limit tests pass | Met | `tests/test_sandbox.py`, `tests/test_reliability.py` |
 | Temporary source cleanup tested on success and failure paths | Met | `tests/test_reliability.py` (success, compile failure, timeout, worker failure, engine exception) |
 | A known source string absent from persisted records, logs, errors and monitoring payloads | Met for records, logs and errors. Monitoring: no monitoring payloads exist, so vacuous. | Canary tests; `scripts/phase4_smoke` `source_not_stored` on a live server, on Linux and both macOS VMs |
 | Failure modes return a clear failure or labelled partial result | Met | `test_worker_failures_are_labelled`, timeout and compile tests |
-| No error path silently produces a normal-looking success | Met for the tested paths. **One gap found**: a host without a control runs scans without it and the API does not say so (R-01) | Failed and incomplete results have no findings and no overall level |
-| Remaining risks documented and explicitly accepted or fixed | **Open: documented, owner acceptance outstanding** | `KNOWN_LIMITATIONS.md`; `docs/security/RISK_ACCEPTANCE.md` (draft, unsigned) |
+| No error path silently produces a normal-looking success | Met. The gap found earlier (a host without a control silently ran scans) is closed: status is surfaced and strict mode refuses scans when a required control is missing (D-16; `tests/test_strict_mode.py`, `tests/test_sandbox_status_api.py`; verified in CI) | Failed and incomplete results have no findings and no overall level |
+| Remaining risks documented and explicitly accepted or fixed | **Unmet: outstanding owner approval** | All 11 risks assessed individually in `docs/security/RISK_ACCEPTANCE.md` (exposure, severity, mitigation, residual, recommendation, release impact). R-01 and R-06 fixed and verified in CI; R-11 audited (no known vulnerabilities). The rest need the owner's accept / fix first / reject. Section 6 is unsigned. |
 
 ### Network isolation: cause of the CI skip (diagnosed)
 Run `46250228831`, job `network-isolation-diagnosis`, two images:
@@ -83,26 +86,37 @@ Both VMs: `sandbox-exec` present; probes report `network_isolation: true`, `writ
 | Backend acceptance evidence recorded | Met | This report |
 
 ## Changes since the first report
-- Compilers: scans no longer download; a pinned set (0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.24, 0.8.39) is installed with `python -m flare.compiler install`. A new test requires every pinned compiler to execute and compile, not merely be installed.
-- Sandbox: controls are reported only when a probe confirms them. New `python -m flare.sandbox --explain` records the raw evidence (kernel settings, command exit codes and stderr; never source).
-- **Defect found by the macOS CI run and fixed:** `isolate_network=False` was ignored on macOS (the profile was applied anyway). Run `46250560332` failed on a control assertion that exposed it. Fixed by extracting `restricted_command` (test `test_isolate_network_false_leaves_the_command_unwrapped_on_every_platform`). Production always used `True`, so there was no security impact.
-- Decision record `docs/SPEC_DECISION_SD-01_RISK_SCORING.md` and `DECISIONS.md` D-15 for the risk score.
-- `scripts/phase4_smoke.py`: the Phase 4 workflow against a live server, with eight checks.
-- OpenAPI, fund-access classifications and the memory-test premise: as in the first report.
+- **Strict sandbox mode (D-16).** Scans are refused with 503 `SANDBOX_UNAVAILABLE` (CLI exit 3) when a required control is not enforced; `FLARE_SANDBOX_MODE=permissive` is an explicit, disclosed override. Required and optional controls are defined per platform. 16 tests (`tests/test_strict_mode.py`), including real-host tests that took the refusal branch on the unmodified Ubuntu 26.04 runner.
+- **Sandbox status surfaced (R-01):** `/health`, `POST /scan`, `GET /results/{id}`. Live host status, not stored (documented in `docs/api/CONTRACT.md`).
+- **R-06 fix:** `docs/security/apparmor/flare-unshare`, verified in CI; regression test `tests/test_apparmor_profile.py`.
+- **R-11:** `pip-audit` step in CI; first run flagged build tooling (`setuptools` 79.0.1), which nothing in FLARE requires at runtime; tooling updated; audit clean.
+- **Defect found earlier by macOS CI and fixed:** `isolate_network=False` was ignored on macOS (run `46250560332`).
+- **README amended (SD-01)**, additive markers; DECISIONS D-15, D-16, D-17; KNOWN_LIMITATIONS, RUNNING.md, CONTRACT.md synchronised.
+- **Interpretation recorded (D-17):** the four fund-access classifications stay research judgments under written assumptions (`docs/CLASSIFICATIONS.md`, owner-approved) and are not computed per finding. No README exit criterion requires computing them. If the owner wants a per-rule assumed classification in results, that is a new feature needing an approved mapping.
 
-## CI runs (all on GitHub-hosted runners)
+## CI runs
 | Run | Commit | Result | What it showed |
 |---|---|---|---|
-| `46246533202` | `d8069e6` | success, 215 passed, 2 skipped | Phase 1 CI criterion met. Network test skipped (probe false), memory test passed. |
-| `46250228831` | `62e4091` | success | Network diagnosis (above); macOS probes true on both VMs; Phase 4 workflow passed on macOS. |
-| `46250560332` | `57e2cd1` | **failure** | Both macOS jobs failed one test: its control line showed `isolate_network=False` still sandboxed on macOS. The Linux job passed with the network test running. |
-| `46250959862` | `4ce7b9c` | success | All jobs green after the fix. 232 passed, 2 skipped on Linux and on both macOS VMs. |
+| `46246533202` | `d8069e6` | success, 215 passed, 2 skipped | Phase 1 CI criterion met |
+| `46250228831` | `62e4091` | success | Network-isolation diagnosis; macOS VM probes |
+| `46250560332` | `57e2cd1` | **failure** | macOS control assertion exposed the `isolate_network` defect |
+| `46250959862` | `4ce7b9c` | success | Defect fixed; 232 passed, 2 skipped on all three platforms |
+| `46252758998` | `ec83896` | success | Sandbox status surfaced; 236 passed |
+| `46254008779` | `39e8daa` | **failure** | Diagnosis job lacked compilers (CI setup); audit flagged runner `setuptools` |
+| `46254151583` | `325fcdd` | success | Strict mode, AppArmor profile verified, audit clean; 252 passed, 2 skipped on Linux and both macOS VMs |
 
-## What remains
-1. **Phase 2:** owner decision on SD-01 (options A, B or C). Until then the risk-scoring criterion stays open and Phase 2 is not passed.
-2. **Phase 3:** owner review and signature of `docs/security/RISK_ACCEPTANCE.md`. R-01 (silent downgrade when a control is missing) is the item the engineering side recommends fixing first; it is not implemented.
-3. **Phase 3:** run `docs/MACOS_VERIFICATION.md` on physical hardware, or accept the GitHub-hosted VM evidence in writing.
-4. Native arm64 Linux compiler support, or acceptance that arm64 Linux uses emulation (unchanged).
+Later commits change only documentation and add `tests/test_apparmor_profile.py`; the final commit has its own run, listed in the final report.
+
+## Skipped tests and why
+- Linux: `test_macos_profile_blocks_writes_outside_work_directory`, `test_macos_worker_cannot_write_outside_its_work_directory_but_can_inside`: `sandbox-exec` exists only on macOS.
+- macOS: `test_memory_exhaustion_is_a_failure_not_a_result`, `test_memory_limit_stops_large_allocation`: the memory limit is not enforced on macOS (probe false). Not counted as passes.
+
+## Remaining release blockers
+1. Owner decision on R-01 to R-11 (`docs/security/RISK_ACCEPTANCE.md` section 6).
+
+## Deferred requirements
+- Numeric risk score (SD-01), to the first subsequent release.
+- Dependency pinning of the build backend (`setuptools>=68`, build-time only).
 
 ## Test ledger (changes to existing tests, all deliberate)
 - `tests/test_api.py`: the Phase 1 expectation of `501 ANALYSIS_NOT_CONNECTED` was removed; Phase 4 replaces that behaviour.
@@ -112,22 +126,4 @@ Both VMs: `sandbox-exec` present; probes report `network_isolation: true`, `writ
 - `tests/test_reliability.py`: memory test changed from 64 MB to 16 MB, because 64 MB does not stop Python 3.11 (measured). The assertion is unchanged.
 - `tests/test_sandbox.py`: process liveness checks treat zombie processes as dead; status keys include `write_restriction`.
 - `tests/test_sandbox.py`: network test now runs on macOS as well as Linux (skips only where the probe says not enforced); added a macOS behavioural write test, `explain` test and a command-selection test. `tests/test_overall_level.py` pins the existing severity rule and was passing when written (characterization). `tests/test_compiler_policy.py`: added an execute-and-compile test per pinned compiler.
-
-## Closure update (owner instructions, 2026-11-29)
-
-**Decisions applied**
-- **SD-01 (Phase 2): Option C.** The numeric risk score is deferred and rescheduled. No formula was invented; the README was not amended; the original requirement is not claimed as met. Record: `docs/SPEC_DECISION_SD-01_RISK_SCORING.md` section 7, DECISIONS D-15.
-- **Risk sign-off (Phase 3): pending individual review.** Full register R-01 to R-11 in `docs/security/RISK_ACCEPTANCE.md`. Section 6 is blank and unsigned.
-- **macOS verification (Phase 3): accepted as GitHub-hosted macOS VM evidence.** This is not physical-Mac testing. Physical-Mac verification remains available through `docs/MACOS_VERIFICATION.md`.
-- **R-01 silent sandbox downgrade (Phase 3): surfaced.** `GET /health`, `POST /scan` and `GET /results/{id}` return `sandbox.controls` (each with `enforced` and `reason`) and `sandbox.unavailable`. Built test-first (`tests/test_sandbox_status_api.py`, 4 tests). The status is the live status of the serving host, not stored with the scan (no schema change). The JSON and Markdown reports stay the stored record and do not include it. Refusing to scan on a missing control is not implemented and needs a decision.
-
-**macOS CI evidence and its limits** (GitHub-hosted virtual machines, not physical hardware)
-- `macos-latest`: macOS 26.7.2, arm64. `macos-15-intel`: macOS 15.7.9, x86-64. Both run `sandbox-exec`.
-- Both: network isolation and write restriction probes true; memory limit false (not enforced on macOS); behavioural network and write tests pass through the real worker; all six pinned compilers execute and compile; full suite passes; Phase 4 smoke workflow passes all eight checks against a live server with the real compiler and Slither.
-- Limits: virtual machines, not hardware. `sandbox-exec` is deprecated by Apple. No memory limit on macOS.
-
-**Sign-off status**
-- Phase 1: all criteria evidenced.
-- Phase 2: open (criterion deferred, README amendment outstanding).
-- Phase 3: open (risk sign-off pending; physical-Mac verification not done; R-01 refusal decision open).
-- Phase 4: criteria evidenced; not fully closed while Phases 2 and 3 are open.
+- `tests/test_strict_mode.py`, `tests/test_sandbox_status_api.py`, `tests/test_apparmor_profile.py`: new. `tests/test_api_scan.py`: the pinned OpenAPI set gained `503` on `POST /scan`; the JSON report is compared with the result minus the live `sandbox` field.
