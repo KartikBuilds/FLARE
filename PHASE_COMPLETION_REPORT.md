@@ -9,9 +9,9 @@ A skipped test is never counted as a pass. Status vocabulary: **PASS**, **PASS W
 |---|---|---|
 | 1 Backend foundation | **PASS** | All 8 criteria evidenced; CI green |
 | 2 Core analysis engine | **PASS WITH ACCEPTED LIMITATIONS** | 6 of 7 criteria evidenced. The risk-scoring criterion is **deferred to the first subsequent release by owner decision (SD-01, Option C)**; README amended; not implemented, not claimed as met |
-| 3 Security and reliability | **BLOCKED** | One criterion unmet: "remaining risks documented and explicitly accepted or fixed". R-01 and R-06 are fixed; R-02, R-03, R-08 carry material residual risk and R-04, R-05, R-07, R-09, R-10, R-11 low residual risk, all awaiting the owner's decision. Not signed on the owner's behalf |
+| 3 Security and reliability | **PASS WITH ACCEPTED LIMITATIONS** | All criteria satisfied. R-01 and R-06 fixed; R-11 audited; all 11 risks accepted by the owner in writing (2026-11-29 17:23 IST), conditional and limited to local trusted-machine use. Personal signature line left blank for the owner |
 | 4 Backend integration | **PASS** | All 7 criteria evidenced, including the live-server workflow on Linux and both macOS architectures |
-| **Overall** | **BLOCKED** | Single blocker: owner risk acceptance (`docs/security/RISK_ACCEPTANCE.md` section 6) |
+| **Overall** | **PASS WITH ACCEPTED LIMITATIONS** | Limitations: numeric score deferred (SD-01); risks R-01 to R-11 accepted for local trusted-machine use only; no physical-Mac testing; shared, untrusted-source or public deployment not approved |
 
 ## Evidence environments (all CI on GitHub-hosted runners; none on a physical Mac)
 - **Linux, Ubuntu 26.04 (`ubuntu-latest`), Python 3.11, x86-64:** 252 passed, 2 skipped (the two macOS-only tests).
@@ -62,7 +62,7 @@ A skipped test is never counted as a pass. Status vocabulary: **PASS**, **PASS W
 | A known source string absent from persisted records, logs, errors and monitoring payloads | Met for records, logs and errors. Monitoring: no monitoring payloads exist, so vacuous. | Canary tests; `scripts/phase4_smoke` `source_not_stored` on a live server, on Linux and both macOS VMs |
 | Failure modes return a clear failure or labelled partial result | Met | `test_worker_failures_are_labelled`, timeout and compile tests |
 | No error path silently produces a normal-looking success | Met. The gap found earlier (a host without a control silently ran scans) is closed: status is surfaced and strict mode refuses scans when a required control is missing (D-16; `tests/test_strict_mode.py`, `tests/test_sandbox_status_api.py`; verified in CI) | Failed and incomplete results have no findings and no overall level |
-| Remaining risks documented and explicitly accepted or fixed | **Unmet: outstanding owner approval** | All 11 risks assessed individually in `docs/security/RISK_ACCEPTANCE.md` (exposure, severity, mitigation, residual, recommendation, release impact). R-01 and R-06 fixed and verified in CI; R-11 audited (no known vulnerabilities). The rest need the owner's accept / fix first / reject. Section 6 is unsigned. |
+| Remaining risks documented and explicitly accepted or fixed | **Met** | All 11 risks assessed individually in `docs/security/RISK_ACCEPTANCE.md`. R-01 and R-06 fixed and verified in CI; R-11 audited clean. Owner accepted all 11 in writing on 2026-11-29 17:23 IST, with conditions kept true by tests (`tests/test_acceptance_conditions.py`). Scope: local, trusted machine only. The personal signature line is blank for the owner. |
 
 ### Network isolation: cause of the CI skip (diagnosed)
 Run `46250228831`, job `network-isolation-diagnosis`, two images:
@@ -112,7 +112,7 @@ Later commits change only documentation and add `tests/test_apparmor_profile.py`
 - macOS: `test_memory_exhaustion_is_a_failure_not_a_result`, `test_memory_limit_stops_large_allocation`: the memory limit is not enforced on macOS (probe false). Not counted as passes.
 
 ## Remaining release blockers
-1. Owner decision on R-01 to R-11 (`docs/security/RISK_ACCEPTANCE.md` section 6).
+None for the approved scope (local, trusted-machine use). **Not approved:** shared, untrusted-source or public deployment (blocked by R-02, R-03, R-07: sandbox is not a security boundary, no macOS memory limit, no rate limiting). Remaining owner action: complete the personal signature line in `docs/security/RISK_ACCEPTANCE.md` section 6.
 
 ## Deferred requirements
 - Numeric risk score (SD-01), to the first subsequent release.
@@ -126,4 +126,4 @@ Later commits change only documentation and add `tests/test_apparmor_profile.py`
 - `tests/test_reliability.py`: memory test changed from 64 MB to 16 MB, because 64 MB does not stop Python 3.11 (measured). The assertion is unchanged.
 - `tests/test_sandbox.py`: process liveness checks treat zombie processes as dead; status keys include `write_restriction`.
 - `tests/test_sandbox.py`: network test now runs on macOS as well as Linux (skips only where the probe says not enforced); added a macOS behavioural write test, `explain` test and a command-selection test. `tests/test_overall_level.py` pins the existing severity rule and was passing when written (characterization). `tests/test_compiler_policy.py`: added an execute-and-compile test per pinned compiler.
-- `tests/test_strict_mode.py`, `tests/test_sandbox_status_api.py`, `tests/test_apparmor_profile.py`: new. `tests/test_api_scan.py`: the pinned OpenAPI set gained `503` on `POST /scan`; the JSON report is compared with the result minus the live `sandbox` field.
+- `tests/test_strict_mode.py`, `tests/test_sandbox_status_api.py`, `tests/test_apparmor_profile.py`, `tests/test_acceptance_conditions.py` (the last two pass on creation: they pin conditions that already held): new. `tests/test_api_scan.py`: the pinned OpenAPI set gained `503` on `POST /scan`; the JSON report is compared with the result minus the live `sandbox` field.

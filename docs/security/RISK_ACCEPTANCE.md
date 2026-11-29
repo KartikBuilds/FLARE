@@ -1,6 +1,6 @@
 # FLARE security risk register and risk-acceptance report (Phases 1-4)
 
-**Status: PENDING OWNER DECISION. No risk is accepted on the owner's behalf. Section 6 is blank and unsigned.**
+**Status: OWNER DECISIONS RECORDED (written approval, 2026-11-29 17:23 IST), conditional and limited to local, trusted-machine use. The personal signature field in section 6 is intentionally blank for the owner to complete; no signature has been made on the owner's behalf.**
 Code verified at commit `325fcdd` (CI run `46254151583`). Scope: local-first CLI and API bound to 127.0.0.1 (D-01). Public or multi-user deployment is not approved and is out of scope.
 
 Status vocabulary used below: **Implemented** (code exists), **Tested** (a test that can fail), **Verified in CI** (passed on GitHub-hosted runners), **Accepted limitation** (owner has accepted), **Deferred**, **Outstanding approval** (needs the owner).
@@ -61,20 +61,26 @@ Severity: **Critical** = plausible machine control or data loss, unmitigated; **
 - **Needs your personal acceptance:** R-02, R-03, R-08 carry material residual risk; R-04, R-05, R-07, R-09, R-10, R-11 are low.
 - **Release blockers for the approved scope:** none, provided you accept the residuals above. **Blockers for any wider scope (shared, public or untrusted-source use):** R-02, R-03, R-07.
 
-## 6. Owner decision (intentionally blank: not signed on the owner's behalf)
+## 6. Owner decisions
 
-| Risk | Accept / Fix first / Reject | Note |
-|---|---|---|
-| R-01 | | |
-| R-02 | | |
-| R-03 | | |
-| R-04 | | |
-| R-05 | | |
-| R-06 | | |
-| R-07 | | |
-| R-08 | | |
-| R-09 | | |
-| R-10 | | |
-| R-11 | | |
+Recorded from the owner's written message of 2026-11-29 17:23 IST. **Scope of every acceptance: local use on a trusted machine only. These acceptances do not authorise shared, untrusted-source or public deployment.**
 
-Owner: ____________________  Date: ____________________
+| Risk | Decision | Condition or limit stated by the owner | Residual risk (as accepted) | How the condition is kept true |
+|---|---|---|---|---|
+| R-01 | **Accept** | none | Low: status is live host status, not stored; `permissive` is an explicit, disclosed override | `tests/test_sandbox_status_api.py`, `tests/test_strict_mode.py` |
+| R-02 | **Accept for local use on a trusted machine only** | Not approved for shared, untrusted or public deployment | Medium-High: a compiler or Slither exploit runs as the user | `docs/RUNNING.md` "Approved scope" section; KNOWN_LIMITATIONS |
+| R-03 | **Accept for local trusted use** | Document the missing macOS memory limit and recommend Linux where stronger resource isolation is required | Medium: a hostile file can consume RAM on macOS | `docs/RUNNING.md`, KNOWN_LIMITATIONS, per-result warning in `sandbox.warnings` |
+| R-04 | **Accept**, provided strict mode continues to fail closed | Strict mode must keep failing closed | Low | `test_r04_strict_mode_is_the_default_and_fails_closed` (`tests/test_acceptance_conditions.py`), `tests/test_strict_mode.py` |
+| R-05 | **Accept** GitHub-hosted macOS VM verification as the documented evidence | Do not claim physical-Mac testing | Low: physical-hardware differences would be unnoticed | Physical-Mac testing did not occur; stated in this register, the completion report and KNOWN_LIMITATIONS |
+| R-06 | **Accept**, provided the AppArmor fix and regression test remain | Profile and test must remain | Low: operators must install the profile | `tests/test_apparmor_profile.py`, `test_r06_ci_still_verifies_the_apparmor_profile`, CI diagnosis job |
+| R-07 | **Accept for local use only** | Shared or public deployment requires rate limiting | Low locally | Listed as a release blocker for any wider scope (section 5) |
+| R-08 | **Accept**, provided the limitations and the explicit "not a security audit" disclaimer remain prominent | Disclaimer stays prominent | High for over-reliance (inherent to a triage tool) | `test_r08_disclaimer_states_it_is_not_an_audit`; disclaimer in every result; `docs/RUNNING.md` opening section |
+| R-09 | **Accept** the numerical risk-scoring deferral under SD-01 | none | Low: the original FR-05 requirement is not met in this release | SD-01 record, README markers, D-15 |
+| R-10 | **Accept**, with the metadata and file-identification implications documented | Implications must be documented | Low: file name, SHA-256 and size can identify a known file | `docs/RUNNING.md`, KNOWN_LIMITATIONS "Stored metadata"; DB directory 0700, file 0600 |
+| R-11 | **Accept**, provided dependency auditing remains in CI | Audit stays in CI | Low-Medium: audit only catches known advisories | `test_r11_dependency_audit_remains_in_ci`, CI step `Dependency vulnerability audit` |
+
+**Fund-access classifications (owner confirmation, same message):** the four classifications remain research labels from `docs/CLASSIFICATIONS.md` and are not computed per finding. No inferred classification is attached to individual findings without a separately approved mapping and documented assumptions (D-17).
+
+**Wider scope remains unapproved:** R-02, R-03 and R-07 block any shared, untrusted-source or public use. Rate limiting (R-07) is required before shared or public deployment.
+
+Owner signature (personal; to be completed by the owner): ____________________  Date: ____________________

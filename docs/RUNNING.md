@@ -1,5 +1,8 @@
 # Running FLARE locally
 
+## Approved scope and what FLARE is not
+FLARE is a triage aid, **not an audit**. An empty report does not mean a contract is safe. It is approved for **local use on a trusted machine only**: not for shared, untrusted-source or public deployment (the worker is not a security boundary, there is no per-client rate limiting, and macOS has no memory limit; see KNOWN_LIMITATIONS.md and docs/security/RISK_ACCEPTANCE.md). Where stronger resource isolation is needed, use Linux (the memory limit is enforced there) or run FLARE in a container or VM. Results store only the file name, SHA-256 and size of the scanned file: these identify a file without containing it (database directory 0700, file 0600).
+
 Needs Python 3.11+ and network access once, to install the pinned Solidity compilers (`python -m flare.compiler install`). Scans never download compilers. Nothing is deployed or sent anywhere else.
 
 ```bash
