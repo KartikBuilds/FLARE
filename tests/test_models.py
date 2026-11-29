@@ -28,4 +28,5 @@ def test_incomplete_has_no_level():
 def test_to_dict_has_disclaimer_and_version():
     d = _result("complete", []).to_dict()
     assert d["disclaimer"] == DISCLAIMER and d["flare_version"] == __version__
-    assert d["analyzers"] == [{"name": "slither", "version": "0", "status": "completed"}]
+    assert d["analyzers"] == [{"name": "slither", "version": "0", "status": "completed",
+                                "exit_code": None, "duration_ms": None, "command": ()}]

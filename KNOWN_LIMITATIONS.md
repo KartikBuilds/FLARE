@@ -1,8 +1,12 @@
-# Known limitations (as of Phase 1)
+# Known limitations (as of Phase 2)
 
 - **Analysis is not connected to the API.** `POST /scan` only validates. Results come in Phase 4.
 - **No results are stored.** `GET /results/{id}` always returns 404 until Phase 4.
-- **11 analyzer tests cannot run on this arm64 VM** (solc binaries are x86-64 only). They ran and passed on x86-64 in the earlier build (76 tests at that point). They need an x86-64 run (CI, or an x86-64 machine) before Phase 1 can be called fully verified.
+- **Analyzer tests run under emulation on this arm64 VM** (real x86-64 solc via qemu). CI on native x86-64 has not been run because the branch was not pushed.
+- **No numeric risk score.** Deferred until the formula is approved; only the highest severity is reported.
+- **Benchmark is small and synthetic**: 3 vulnerable and 3 safe contracts per category written by the project. Results show the detectors match their written patterns, not real-world recall or precision.
+- **Detector scope:** pattern P2 has no detector; only ETH is considered; the state-machine detector understands enum/bool variables guarded by require/assert of simple comparisons; delegatecall inside inline assembly was not tested. Misses are listed in each result's `not_checked`.
+- **Other analyzers (Aderyn, Mythril, Securify) were not evaluated.**
 - **Logs are plain text.** Fields are attached as structured extras; no JSON formatter is configured.
 - **Request bodies are read in full** before the field-level size check. The declared Content-Length is checked first, but a request with no Content-Length can still be read up to the server's own limit.
 - **No rate limiting.** Required only for a public deployment (README §11.5), which is out of scope for local-first.

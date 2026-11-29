@@ -23,10 +23,9 @@ Branch: `phase-1-backend-foundation` (local, in the verification clone; not push
 - Logging policy: access log fields, exception type only (tests: `tests/test_privacy_logging.py`).
 - Pinned dependencies in `pyproject.toml`.
 
-## Test results (actual)
-- New Phase 1 tests: **35 passed** (`tests/test_config.py`, `test_api.py`, `test_api_filename.py`, `test_privacy_logging.py`, `test_validate_text.py`).
-- Full suite on this arm64 VM: **100 passed, 11 failed**. The 11 failures are the same analyzer tests as before the change, all `COMPILE_FAILED` because the x86-64 solc cannot run here. Before the change, the same 11 failed and 65 passed. No regression.
-- Live server (uvicorn, 127.0.0.1:8765): `/health` 200; valid `/scan` 501 `ANALYSIS_NOT_CONNECTED`; import `/scan` 422 `UNRESOLVED_IMPORT`; unknown result 404 `SCAN_NOT_FOUND`. Server log contains no source text.
+## Test results (actual, latest)
+- Full suite on this arm64 VM with the real x86-64 solc under qemu user-mode emulation: **155 passed, 0 failed** (after Phase 2). Earlier in the session, before emulation, 11 solc tests failed with `COMPILE_FAILED`; they pass now with no mock compiler (D-08).
+- Live server smoke test (Phase 1): `/health` 200; valid `/scan` 501 `ANALYSIS_NOT_CONNECTED` (to change in Phase 4); import `/scan` 422; unknown result 404; no source text in logs.
 
 ## Phase 1 exit criteria
 | Criterion | Status |
@@ -39,15 +38,30 @@ Branch: `phase-1-backend-foundation` (local, in the verification clone; not push
 | Tests prove source is not written to logs | Met for the paths tested (tests) |
 | CI runs the documented checks | **Not verified**: branch not pushed. CI runs on Linux x86-64 and would run all tests |
 
-**Phase 1 is not yet passed.** Its 35 tests pass locally. The CI criterion needs an x86-64 run, which requires pushing the branch (not done without your go-ahead), and the OpenAPI review is open.
+**Phase 1 status: not fully passed.** Its 35 tests pass locally. The CI criterion needs an x86-64 run, which requires pushing the branch (not done without your go-ahead), and the OpenAPI review is open.
 
-## Phases 2–4
-- **Phase 2: blocked on owner decisions.** The risk formula, weights and thresholds are pending approval (README §9.5, §16.4 item 5). The four fund-access classifications were not found in the README. Five categories and mapping need the rule source. No code was written for Phase 2.
-- **Phase 3: not started.** Depends on Phase 2 analyzer behaviour and the x86-64 test environment.
-- **Phase 4: not started.** Depends on Phases 2 and 3.
+## Phase 2: Core analysis engine
+Implemented: `flare/rules.py` (6 versioned rules, each with category, severity, recommendation and evidence reference), `flare/detectors/` (4 custom Slither detectors for P1, P3, P4, P5, plus stock `locked-ether` and `unchecked-transfer` mapped to rules), unclassified findings kept in a separate visible list, analyzer run metadata (version, exit code, duration, command with the private path redacted), `parse_worker_output` (any unreadable output is a failure), expanded `not_checked`, frozen benchmark with `scripts/run_benchmark.py`.
 
-## What I need to continue
-1. Approve the risk formula and category weights, or confirm that the score is deferred.
-2. Give the source for the four fund-access classifications (not in the README).
-3. Confirm you want the branch pushed to GitHub so CI can run the x86-64 analyzer tests. I will not push without that.
-4. Confirm the persistence choice for Phase 4 (proposed: SQLite, metadata and findings only).
+Benchmark `blind-1` (33 synthetic contracts, frozen before any detector existed; detectors developed on separate fixtures): recall 3/3 in every category, no control flagged for its own category, no tool failures. One safe-for-Withdrawal-Failures contract (`wf_s3_bounded_array`) is flagged under Transfer Logic; the finding is legitimate under P4 but outside the pre-registered labels, so it is reported. n=3 per category: the 95% lower bound on recall is 0.44. This is not evidence of real-world accuracy (`benchmark/README.md`).
+
+| Phase 2 exit criterion | Status |
+|---|---|
+| Real analyzer output used; sample findings cannot appear as real | Met: no sample data in the scan path (tests with real compiler) |
+| Parser tests: normal, empty, malformed, partial | Met (`tests/test_parser.py`, 6 tests) |
+| Every classification traceable to rule and evidence | Met (`tests/test_rules.py`, `tests/test_classification.py`); one evidence file reference per rule |
+| Unknown findings remain visible | Met (`tests/test_classification.py`) |
+| Risk scoring with boundary tests and rationale | **Deferred by your decision.** The result carries the highest severity only, no number |
+| Benchmark tables regenerable from saved raw outputs | Met (`tests/test_benchmark_results.py`) |
+| Accuracy claims limited to dataset and method | Met in `benchmark/README.md` |
+
+Phase 2 status: **passed except the risk-score criterion, which is deferred on your instruction.** Not yet done: Percent Finance primary-category ruling, Aderyn/Mythril/Securify comparison, the four fund-access classifications (source not found; the five categories in README §4.2 are used).
+
+## Phases 3–4
+Not started at the time of this section; see the sections added below as they are completed.
+
+## What I need from you (non-blocking so far)
+1. The source of the four fund-access classifications (not found in any accessible document).
+2. Approval to push the branch to GitHub so CI can run on x86-64 (not pushed).
+3. Percent Finance primary category (Library Dependencies vs State Transitions).
+4. Permission to delete the stale lock file in the Mac repo (`.git/stale-maintenance-lock-from-phase1-fetch`).

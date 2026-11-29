@@ -48,3 +48,10 @@ def test_import_fails_before_analysis(tmp_path):
 def test_not_checked_always_listed():
     r = run_scan(FIX / "safe_vault.sol")
     assert any("Runtime behavior" in item for item in r.not_checked)
+
+
+def test_completed_scan_records_run_metadata():
+    r = run_scan(FIX / "locked_ether.sol")
+    run = r.analyzers[0]
+    assert run.exit_code == 0 and run.duration_ms > 0
+    assert "<source>" in run.command and not any("flare-" in a and "/" in a for a in run.command)

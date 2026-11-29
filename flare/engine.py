@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from flare.compiler import ensure_solc, installable_versions, resolve_solc_version
@@ -16,6 +17,10 @@ from flare.source import load_source
 NOT_CHECKED = [
     "Contracts reached through imports or external addresses",
     "Runtime behavior (FLARE does not execute code)",
+    "Pattern P2 (a mandatory external dependency on every exit path) has no detector yet",
+    "Funds other than ETH: tokens held by the contract are not checked for being locked",
+    "State-machine check understands only enum and bool state variables guarded by require/assert of simple comparisons; if/revert guards and other state encodings are not analyzed",
+    "delegatecall written in inline assembly was not tested and may be missed",
 ]
 
 
@@ -43,6 +48,25 @@ def _unclassified(item: dict) -> UnclassifiedFinding:
     )
 
 
+def parse_worker_output(stdout: str) -> dict:
+    """Read the worker's last line. Anything unreadable or incomplete is a failure, never a success."""
+    failure = {"ok": False, "code": "ANALYZER_FAILED", "message": "The analyzer stopped unexpectedly."}
+    lines = stdout.strip().splitlines()
+    if not lines:
+        return failure
+    try:
+        payload = json.loads(lines[-1])
+    except json.JSONDecodeError:
+        return failure
+    if not isinstance(payload, dict) or "ok" not in payload:
+        return failure
+    if payload["ok"]:
+        if "slither_version" not in payload or not isinstance(payload.get("detectors"), list):
+            return failure
+        payload["detectors"] = [d for d in payload["detectors"] if isinstance(d, dict) and d.get("check")]
+    return payload
+
+
 def run_scan(path: Path, timeout_s: float = 30.0) -> ScanResult:
     path = Path(path)
     result = ScanResult(status="failed", source_name=path.name, source_sha256=None, size_bytes=None,
@@ -63,6 +87,8 @@ def run_scan(path: Path, timeout_s: float = 30.0) -> ScanResult:
     with tempfile.TemporaryDirectory(prefix="flare-") as work:
         target = Path(work) / source.name
         target.write_text(source.text, encoding="utf-8")
+        started = time.monotonic()
+        shown = ("python", "-m", "flare.worker", "<source>", f"solc-{version}")
         try:
             proc = subprocess.run(
                 [sys.executable, "-m", "flare.worker", str(target), str(solc_path)],
@@ -70,21 +96,20 @@ def run_scan(path: Path, timeout_s: float = 30.0) -> ScanResult:
             )
         except subprocess.TimeoutExpired:
             result.status = "incomplete"
-            result.analyzers = [AnalyzerRun("slither", _slither_version(), "timed_out")]
+            result.analyzers = [AnalyzerRun("slither", _slither_version(), "timed_out", None,
+                                            int((time.monotonic() - started) * 1000), shown)]
             result.error = {"code": "TIMEOUT", "message": f"Analysis did not finish within {timeout_s:g} s."}
             return result
 
-    try:
-        payload = json.loads(proc.stdout.strip().splitlines()[-1])
-    except (IndexError, json.JSONDecodeError):
-        payload = {"ok": False, "code": "ANALYZER_FAILED", "message": "The analyzer stopped unexpectedly."}
+    payload = parse_worker_output(proc.stdout)
+    duration_ms = int((time.monotonic() - started) * 1000)
 
     if not payload.get("ok"):
-        result.analyzers = [AnalyzerRun("slither", _slither_version(), "failed")]
+        result.analyzers = [AnalyzerRun("slither", _slither_version(), "failed", proc.returncode, duration_ms, shown)]
         result.error = {"code": payload.get("code", "ANALYZER_FAILED"), "message": payload.get("message", "")}
         return result
 
-    result.analyzers = [AnalyzerRun("slither", payload["slither_version"], "completed")]
+    result.analyzers = [AnalyzerRun("slither", payload["slither_version"], "completed", proc.returncode, duration_ms, shown)]
     result.findings = [_finding(r) for r in payload["detectors"] if r.get("check") in RULE_BY_DETECTOR]
     result.unclassified = [_unclassified(r) for r in payload["detectors"] if r.get("check") not in RULE_BY_DETECTOR]
     result.status = "complete"

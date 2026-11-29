@@ -17,9 +17,12 @@ def test_blind_run_matches_frozen_corpus():
 def test_metrics_are_reproducible_from_raw_files(tmp_path):
     saved = BENCH / "results/blind-1/metrics.json"
     before = saved.read_text()
-    subprocess.run([sys.executable, str(ROOT / "scripts/run_benchmark.py"), "blind-1", "--recompute"],
-                   check=True, capture_output=True, cwd=ROOT)
-    assert json.loads(saved.read_text())["metrics"] == json.loads(before)["metrics"]
+    try:
+        subprocess.run([sys.executable, str(ROOT / "scripts/run_benchmark.py"), "blind-1", "--recompute"],
+                       check=True, capture_output=True, cwd=ROOT)
+        assert json.loads(saved.read_text())["metrics"] == json.loads(before)["metrics"]
+    finally:
+        saved.write_text(before)   # keep the committed file byte-identical
 
 
 def test_existing_run_is_never_overwritten():

@@ -45,6 +45,9 @@ class AnalyzerRun:
     name: str
     version: str
     status: str  # completed | failed | timed_out
+    exit_code: int | None = None
+    duration_ms: int | None = None
+    command: tuple[str, ...] = ()   # arguments with the private temp path replaced by <source>
 
 
 @dataclass

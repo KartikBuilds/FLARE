@@ -41,3 +41,20 @@ Each entry: decision, rationale, cost if wrong. Owner decisions are marked.
 - Decision: analyzer-dependent tests run on x86-64 Linux (CI and the earlier cloud workspace). The arm64 VM cannot run the official solc binaries.
 - Rationale: recorded in the earlier build ledger (Task 4 ruling). Verified again this session: the installed solc 0.8.24 is an x86-64 ELF and fails with "Exec format error" here.
 - Cost if wrong: the 11 solc-dependent tests cannot be confirmed on this machine. They are not marked as passing.
+- **Update (Phase 2):** the arm64 limitation is resolved without a mock. `~/install-solc-emulation.sh` installs qemu-user-static and an amd64 libc sysroot, and wraps each real x86-64 solc binary so it runs emulated. Results are real compiler output, slower than native. Native arm64 solc exists only from 0.8.31, so older pragmas need emulation. CI on x86-64 is still unverified until the branch is pushed.
+
+## D-09 Unclassified findings
+- Decision: Slither output that matches no rule is returned in `unclassified` with detector, tool impact, confidence, lines and the detector's fixed help text. It never affects the overall level.
+- Rationale: README Phase 2 requires unknown findings to stay visible; severity must come from a rule with evidence.
+- Cost if wrong: users may see noisy informational items; they are separated from classified findings.
+
+## D-10 Benchmark rules
+- Decision: unit of analysis is the contract; recall, false-alarm rate and precision are defined in `benchmark/README.md` before the run; vulnerable contracts of other categories flagged for a category count as neither TP nor FP and are listed. The first run (`blind-1`) is the blind result; later runs are labelled not blind.
+- Cost if wrong: precision may look better than a definition that counted cross-category flags as false positives; the cross-category list is published alongside.
+
+## D-11 Severity without a score
+- Decision: each rule carries a severity (High = permanent unreachability by normal use; Medium = needs a further condition). The overall level is the highest severity among classified findings. No numeric score until the formula is approved.
+- Cost if wrong: coarse; cannot rank within a level.
+
+## D-12 Persistence (approved)
+- Decision: SQLite for scan metadata and findings only; Solidity source is never stored.
