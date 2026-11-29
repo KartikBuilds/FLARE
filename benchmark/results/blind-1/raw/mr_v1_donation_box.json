@@ -1,0 +1,48 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [
+    {
+      "analyzer": "slither",
+      "category": "Missing Recovery",
+      "classification": "classified",
+      "confidence": "High",
+      "description": "The contract can receive ETH but has no function that sends it out.",
+      "detector": "locked-ether",
+      "evidence": [
+        "research/patterns.md#P6"
+      ],
+      "line_end": 8,
+      "line_start": 5,
+      "recommendation": "Add a withdrawal or rescue function that sends the held ETH out, or remove the payable entry point.",
+      "rule_id": "FL-MR-001",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "High",
+      "where": [
+        "DonationBox",
+        "DonationBox.donate"
+      ]
+    }
+  ],
+  "flare_version": "0.1.0",
+  "line_count": 8,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "High",
+  "size_bytes": 264,
+  "source_name": "mr_v1_donation_box.sol",
+  "source_sha256": "fa1d40388460f3e73053c1a0904288ee0088ae69a644174898eea21820019eae",
+  "status": "complete",
+  "unclassified": []
+}

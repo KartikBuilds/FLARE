@@ -1,0 +1,53 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [],
+  "flare_version": "0.1.0",
+  "line_count": 12,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "None found",
+  "size_bytes": 355,
+  "source_name": "mr_s2_forwarder.sol",
+  "source_sha256": "e733f1825982bc99c25bad3eeef066fc35c234553db58f0844d9923d5bb2c8b4",
+  "status": "complete",
+  "unclassified": [
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "immutable-states",
+      "line_end": 6,
+      "line_start": 6,
+      "title": "State variables that could be declared immutable",
+      "tool_impact": "Optimization"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "low-level-calls",
+      "line_end": 11,
+      "line_start": 8,
+      "title": "Low level calls",
+      "tool_impact": "Informational"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "missing-zero-check",
+      "line_end": 7,
+      "line_start": 7,
+      "title": "Missing Zero Address Validation",
+      "tool_impact": "Low"
+    }
+  ]
+}

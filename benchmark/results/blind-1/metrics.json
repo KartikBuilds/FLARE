@@ -1,0 +1,623 @@
+{
+  "caveats": [
+    "Synthetic contracts written by the project; n=3 vulnerable per category.",
+    "Intervals are Wilson 95% and are wide; do not generalise beyond this corpus."
+  ],
+  "contracts": 33,
+  "corpus_sha256": "c621a249e66561a098c306bbfadc949f680a1a620853bba4d63cfc7bb6f65a51",
+  "flare_version": "0.1.0",
+  "git_commit": "1f636a6d9cd93e31e628914462c86417dd1a5529",
+  "metrics": {
+    "Library Dependencies": {
+      "controls": 6,
+      "false_alarm_rate_on_controls": 0.0,
+      "false_negative": [],
+      "false_positive_on_controls": [],
+      "flagged_on_other_categories_vulnerable (not counted as TP or FP)": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "recall_95ci_wilson": [
+        0.438,
+        1.0
+      ],
+      "true_positive": [
+        "ld_v1_parity_wallet",
+        "ld_v2_immutable_lib",
+        "ld_v3_ctor_logic"
+      ],
+      "vulnerable_contracts": 3
+    },
+    "Missing Recovery": {
+      "controls": 6,
+      "false_alarm_rate_on_controls": 0.0,
+      "false_negative": [],
+      "false_positive_on_controls": [],
+      "flagged_on_other_categories_vulnerable (not counted as TP or FP)": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "recall_95ci_wilson": [
+        0.438,
+        1.0
+      ],
+      "true_positive": [
+        "mr_v1_donation_box",
+        "mr_v2_receive_only",
+        "mr_v3_crowdsale"
+      ],
+      "vulnerable_contracts": 3
+    },
+    "State Transitions": {
+      "controls": 6,
+      "false_alarm_rate_on_controls": 0.0,
+      "false_negative": [],
+      "false_positive_on_controls": [],
+      "flagged_on_other_categories_vulnerable (not counted as TP or FP)": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "recall_95ci_wilson": [
+        0.438,
+        1.0
+      ],
+      "true_positive": [
+        "st_v1_closeable_vault",
+        "st_v2_pause_no_unpause",
+        "st_v3_failed_funding"
+      ],
+      "vulnerable_contracts": 3
+    },
+    "Transfer Logic": {
+      "controls": 6,
+      "false_alarm_rate_on_controls": 0.0,
+      "false_negative": [],
+      "false_positive_on_controls": [],
+      "flagged_on_other_categories_vulnerable (not counted as TP or FP)": [
+        "wf_v1_lottery",
+        "wf_v2_dividends"
+      ],
+      "precision": 1.0,
+      "recall": 1.0,
+      "recall_95ci_wilson": [
+        0.438,
+        1.0
+      ],
+      "true_positive": [
+        "tl_v1_escrow",
+        "tl_v2_splitter",
+        "tl_v3_token_vault"
+      ],
+      "vulnerable_contracts": 3
+    },
+    "Withdrawal Failures": {
+      "controls": 6,
+      "false_alarm_rate_on_controls": 0.0,
+      "false_negative": [],
+      "false_positive_on_controls": [],
+      "flagged_on_other_categories_vulnerable (not counted as TP or FP)": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "recall_95ci_wilson": [
+        0.438,
+        1.0
+      ],
+      "true_positive": [
+        "wf_v1_lottery",
+        "wf_v2_dividends",
+        "wf_v3_refunds"
+      ],
+      "vulnerable_contracts": 3
+    }
+  },
+  "per_contract": [
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "clean_counter",
+      "label": "clean",
+      "rules": [],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": []
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "clean_owned_vault",
+      "label": "clean",
+      "rules": [],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "clean_simple_token",
+      "label": "clean",
+      "rules": [],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": []
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "ld_s1_vault_with_exit",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Library Dependencies",
+      "status": "complete",
+      "unclassified": [
+        "controlled-delegatecall",
+        "low-level-calls",
+        "missing-zero-check",
+        "naming-convention"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "ld_s2_nonpayable_router",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Library Dependencies",
+      "status": "complete",
+      "unclassified": [
+        "controlled-delegatecall",
+        "low-level-calls",
+        "missing-zero-check",
+        "naming-convention"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "ld_s3_upgradeable_proxy",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Library Dependencies",
+      "status": "complete",
+      "unclassified": [
+        "controlled-delegatecall",
+        "immutable-states",
+        "low-level-calls",
+        "missing-zero-check"
+      ]
+    },
+    {
+      "category": "Library Dependencies",
+      "flagged_categories": [
+        "Library Dependencies"
+      ],
+      "id": "ld_v1_parity_wallet",
+      "label": "vulnerable",
+      "rules": [
+        "FL-LD-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "arbitrary-send-eth",
+        "low-level-calls",
+        "missing-zero-check",
+        "suicidal"
+      ]
+    },
+    {
+      "category": "Library Dependencies",
+      "flagged_categories": [
+        "Library Dependencies"
+      ],
+      "id": "ld_v2_immutable_lib",
+      "label": "vulnerable",
+      "rules": [
+        "FL-LD-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "controlled-delegatecall",
+        "low-level-calls",
+        "missing-zero-check",
+        "naming-convention"
+      ]
+    },
+    {
+      "category": "Library Dependencies",
+      "flagged_categories": [
+        "Library Dependencies"
+      ],
+      "id": "ld_v3_ctor_logic",
+      "label": "vulnerable",
+      "rules": [
+        "FL-LD-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "controlled-delegatecall",
+        "immutable-states",
+        "low-level-calls",
+        "missing-zero-check"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "mr_s1_vault",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Missing Recovery",
+      "status": "complete",
+      "unclassified": [
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "mr_s2_forwarder",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Missing Recovery",
+      "status": "complete",
+      "unclassified": [
+        "immutable-states",
+        "low-level-calls",
+        "missing-zero-check"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "mr_s3_killable",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Missing Recovery",
+      "status": "complete",
+      "unclassified": [
+        "immutable-states"
+      ]
+    },
+    {
+      "category": "Missing Recovery",
+      "flagged_categories": [
+        "Missing Recovery"
+      ],
+      "id": "mr_v1_donation_box",
+      "label": "vulnerable",
+      "rules": [
+        "FL-MR-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": []
+    },
+    {
+      "category": "Missing Recovery",
+      "flagged_categories": [
+        "Missing Recovery"
+      ],
+      "id": "mr_v2_receive_only",
+      "label": "vulnerable",
+      "rules": [
+        "FL-MR-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": []
+    },
+    {
+      "category": "Missing Recovery",
+      "flagged_categories": [
+        "Missing Recovery"
+      ],
+      "id": "mr_v3_crowdsale",
+      "label": "vulnerable",
+      "rules": [
+        "FL-MR-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "immutable-states"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "st_s1_ungated_withdraw",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "State Transitions",
+      "status": "complete",
+      "unclassified": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "st_s2_refund_when_closed",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "State Transitions",
+      "status": "complete",
+      "unclassified": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "st_s3_pausable_with_unpause",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "State Transitions",
+      "status": "complete",
+      "unclassified": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "State Transitions",
+      "flagged_categories": [
+        "State Transitions"
+      ],
+      "id": "st_v1_closeable_vault",
+      "label": "vulnerable",
+      "rules": [
+        "FL-ST-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "State Transitions",
+      "flagged_categories": [
+        "State Transitions"
+      ],
+      "id": "st_v2_pause_no_unpause",
+      "label": "vulnerable",
+      "rules": [
+        "FL-ST-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": "State Transitions",
+      "flagged_categories": [
+        "State Transitions"
+      ],
+      "id": "st_v3_failed_funding",
+      "label": "vulnerable",
+      "rules": [
+        "FL-ST-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "arbitrary-send-eth",
+        "immutable-states",
+        "low-level-calls",
+        "missing-zero-check"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "tl_s1_call_payout",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Transfer Logic",
+      "status": "complete",
+      "unclassified": [
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "tl_s2_transfer_with_rescue",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Transfer Logic",
+      "status": "complete",
+      "unclassified": [
+        "immutable-states",
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "tl_s3_checked_token_vault",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Transfer Logic",
+      "status": "complete",
+      "unclassified": [
+        "immutable-states",
+        "reentrancy-benign"
+      ]
+    },
+    {
+      "category": "Transfer Logic",
+      "flagged_categories": [
+        "Transfer Logic"
+      ],
+      "id": "tl_v1_escrow",
+      "label": "vulnerable",
+      "rules": [
+        "FL-TL-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": []
+    },
+    {
+      "category": "Transfer Logic",
+      "flagged_categories": [
+        "Transfer Logic"
+      ],
+      "id": "tl_v2_splitter",
+      "label": "vulnerable",
+      "rules": [
+        "FL-TL-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "arbitrary-send-eth",
+        "immutable-states",
+        "missing-zero-check"
+      ]
+    },
+    {
+      "category": "Transfer Logic",
+      "flagged_categories": [
+        "Transfer Logic"
+      ],
+      "id": "tl_v3_token_vault",
+      "label": "vulnerable",
+      "rules": [
+        "FL-TL-002"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "immutable-states",
+        "reentrancy-benign"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "wf_s1_pull_payments",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Withdrawal Failures",
+      "status": "complete",
+      "unclassified": [
+        "low-level-calls"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [],
+      "id": "wf_s2_loop_skips_failures",
+      "label": "safe",
+      "rules": [],
+      "safe_for": "Withdrawal Failures",
+      "status": "complete",
+      "unclassified": [
+        "arbitrary-send-eth",
+        "cache-array-length",
+        "calls-loop",
+        "low-level-calls",
+        "reentrancy-benign"
+      ]
+    },
+    {
+      "category": null,
+      "flagged_categories": [
+        "Transfer Logic"
+      ],
+      "id": "wf_s3_bounded_array",
+      "label": "safe",
+      "rules": [
+        "FL-TL-001"
+      ],
+      "safe_for": "Withdrawal Failures",
+      "status": "complete",
+      "unclassified": [
+        "arbitrary-send-eth",
+        "cache-array-length",
+        "calls-loop"
+      ]
+    },
+    {
+      "category": "Withdrawal Failures",
+      "flagged_categories": [
+        "Transfer Logic",
+        "Withdrawal Failures"
+      ],
+      "id": "wf_v1_lottery",
+      "label": "vulnerable",
+      "rules": [
+        "FL-TL-001",
+        "FL-WF-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "arbitrary-send-eth",
+        "cache-array-length",
+        "calls-loop"
+      ]
+    },
+    {
+      "category": "Withdrawal Failures",
+      "flagged_categories": [
+        "Transfer Logic",
+        "Withdrawal Failures"
+      ],
+      "id": "wf_v2_dividends",
+      "label": "vulnerable",
+      "rules": [
+        "FL-TL-001",
+        "FL-WF-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "arbitrary-send-eth",
+        "cache-array-length",
+        "calls-loop"
+      ]
+    },
+    {
+      "category": "Withdrawal Failures",
+      "flagged_categories": [
+        "Withdrawal Failures"
+      ],
+      "id": "wf_v3_refunds",
+      "label": "vulnerable",
+      "rules": [
+        "FL-WF-001"
+      ],
+      "safe_for": null,
+      "status": "complete",
+      "unclassified": [
+        "cache-array-length",
+        "calls-loop",
+        "low-level-calls"
+      ]
+    }
+  ],
+  "run_label": "blind-1",
+  "safe_or_clean_flagged_in_any_category": [
+    {
+      "flagged_categories": [
+        "Transfer Logic"
+      ],
+      "id": "wf_s3_bounded_array",
+      "label": "safe"
+    }
+  ],
+  "tool_failures": []
+}

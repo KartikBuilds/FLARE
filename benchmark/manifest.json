@@ -1,0 +1,302 @@
+{
+  "note": "All contracts are synthetic, written by the project before any detector existed. Labels follow the pattern definitions in research/patterns.md.",
+  "entries": [
+    {
+      "label": "clean",
+      "category": null,
+      "safe_for": null,
+      "pattern": null,
+      "id": "clean_counter",
+      "path": "contracts/clean/clean_counter.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "clean",
+      "category": null,
+      "safe_for": null,
+      "pattern": null,
+      "id": "clean_owned_vault",
+      "path": "contracts/clean/clean_owned_vault.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "clean",
+      "category": null,
+      "safe_for": null,
+      "pattern": null,
+      "id": "clean_simple_token",
+      "path": "contracts/clean/clean_simple_token.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Library Dependencies",
+      "pattern": "P1",
+      "id": "ld_s1_vault_with_exit",
+      "path": "contracts/library-dependencies/ld_s1_vault_with_exit.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Library Dependencies",
+      "pattern": "P1",
+      "id": "ld_s2_nonpayable_router",
+      "path": "contracts/library-dependencies/ld_s2_nonpayable_router.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Library Dependencies",
+      "pattern": "P1",
+      "id": "ld_s3_upgradeable_proxy",
+      "path": "contracts/library-dependencies/ld_s3_upgradeable_proxy.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Library Dependencies",
+      "safe_for": null,
+      "pattern": "P1",
+      "id": "ld_v1_parity_wallet",
+      "path": "contracts/library-dependencies/ld_v1_parity_wallet.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Library Dependencies",
+      "safe_for": null,
+      "pattern": "P1",
+      "id": "ld_v2_immutable_lib",
+      "path": "contracts/library-dependencies/ld_v2_immutable_lib.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Library Dependencies",
+      "safe_for": null,
+      "pattern": "P1",
+      "id": "ld_v3_ctor_logic",
+      "path": "contracts/library-dependencies/ld_v3_ctor_logic.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Missing Recovery",
+      "pattern": "P6",
+      "id": "mr_s1_vault",
+      "path": "contracts/missing-recovery/mr_s1_vault.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Missing Recovery",
+      "pattern": "P6",
+      "id": "mr_s2_forwarder",
+      "path": "contracts/missing-recovery/mr_s2_forwarder.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Missing Recovery",
+      "pattern": "P6",
+      "id": "mr_s3_killable",
+      "path": "contracts/missing-recovery/mr_s3_killable.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Missing Recovery",
+      "safe_for": null,
+      "pattern": "P6",
+      "id": "mr_v1_donation_box",
+      "path": "contracts/missing-recovery/mr_v1_donation_box.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Missing Recovery",
+      "safe_for": null,
+      "pattern": "P6",
+      "id": "mr_v2_receive_only",
+      "path": "contracts/missing-recovery/mr_v2_receive_only.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Missing Recovery",
+      "safe_for": null,
+      "pattern": "P6",
+      "id": "mr_v3_crowdsale",
+      "path": "contracts/missing-recovery/mr_v3_crowdsale.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "State Transitions",
+      "pattern": "P3",
+      "id": "st_s1_ungated_withdraw",
+      "path": "contracts/state-transitions/st_s1_ungated_withdraw.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "State Transitions",
+      "pattern": "P3",
+      "id": "st_s2_refund_when_closed",
+      "path": "contracts/state-transitions/st_s2_refund_when_closed.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "State Transitions",
+      "pattern": "P3",
+      "id": "st_s3_pausable_with_unpause",
+      "path": "contracts/state-transitions/st_s3_pausable_with_unpause.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "State Transitions",
+      "safe_for": null,
+      "pattern": "P3",
+      "id": "st_v1_closeable_vault",
+      "path": "contracts/state-transitions/st_v1_closeable_vault.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "State Transitions",
+      "safe_for": null,
+      "pattern": "P3",
+      "id": "st_v2_pause_no_unpause",
+      "path": "contracts/state-transitions/st_v2_pause_no_unpause.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "State Transitions",
+      "safe_for": null,
+      "pattern": "P3",
+      "id": "st_v3_failed_funding",
+      "path": "contracts/state-transitions/st_v3_failed_funding.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Transfer Logic",
+      "pattern": "P4",
+      "id": "tl_s1_call_payout",
+      "path": "contracts/transfer-logic/tl_s1_call_payout.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Transfer Logic",
+      "pattern": "P4",
+      "id": "tl_s2_transfer_with_rescue",
+      "path": "contracts/transfer-logic/tl_s2_transfer_with_rescue.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Transfer Logic",
+      "pattern": "P4",
+      "id": "tl_s3_checked_token_vault",
+      "path": "contracts/transfer-logic/tl_s3_checked_token_vault.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Transfer Logic",
+      "safe_for": null,
+      "pattern": "P4",
+      "id": "tl_v1_escrow",
+      "path": "contracts/transfer-logic/tl_v1_escrow.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Transfer Logic",
+      "safe_for": null,
+      "pattern": "P4",
+      "id": "tl_v2_splitter",
+      "path": "contracts/transfer-logic/tl_v2_splitter.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Transfer Logic",
+      "safe_for": null,
+      "pattern": "P4",
+      "id": "tl_v3_token_vault",
+      "path": "contracts/transfer-logic/tl_v3_token_vault.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Withdrawal Failures",
+      "pattern": "P5",
+      "id": "wf_s1_pull_payments",
+      "path": "contracts/withdrawal-failures/wf_s1_pull_payments.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Withdrawal Failures",
+      "pattern": "P5",
+      "id": "wf_s2_loop_skips_failures",
+      "path": "contracts/withdrawal-failures/wf_s2_loop_skips_failures.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "safe",
+      "category": null,
+      "safe_for": "Withdrawal Failures",
+      "pattern": "P5",
+      "id": "wf_s3_bounded_array",
+      "path": "contracts/withdrawal-failures/wf_s3_bounded_array.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Withdrawal Failures",
+      "safe_for": null,
+      "pattern": "P5",
+      "id": "wf_v1_lottery",
+      "path": "contracts/withdrawal-failures/wf_v1_lottery.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Withdrawal Failures",
+      "safe_for": null,
+      "pattern": "P5",
+      "id": "wf_v2_dividends",
+      "path": "contracts/withdrawal-failures/wf_v2_dividends.sol",
+      "origin": "synthetic"
+    },
+    {
+      "label": "vulnerable",
+      "category": "Withdrawal Failures",
+      "safe_for": null,
+      "pattern": "P5",
+      "id": "wf_v3_refunds",
+      "path": "contracts/withdrawal-failures/wf_v3_refunds.sol",
+      "origin": "synthetic"
+    }
+  ]
+}

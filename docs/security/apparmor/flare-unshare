@@ -1,0 +1,13 @@
+# AppArmor profile for Ubuntu 24.04+ hosts: lets /usr/bin/unshare create the unprivileged user namespace
+# FLARE uses for network isolation (`unshare -rn`), WITHOUT lowering kernel.apparmor_restrict_unprivileged_userns
+# for every other program. Install:
+#   sudo cp docs/security/apparmor/flare-unshare /etc/apparmor.d/flare-unshare
+#   sudo apparmor_parser -r /etc/apparmor.d/flare-unshare
+# Remove:  sudo apparmor_parser -R /etc/apparmor.d/flare-unshare && sudo rm /etc/apparmor.d/flare-unshare
+# Verify:  python -m flare.sandbox --explain   (network_isolation must read true)
+abi <abi/4.0>,
+include <tunables/global>
+
+profile flare-unshare /usr/bin/unshare flags=(unconfined) {
+  userns,
+}

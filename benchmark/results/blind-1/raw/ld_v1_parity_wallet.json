@@ -1,0 +1,94 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [
+    {
+      "analyzer": "flare",
+      "category": "Library Dependencies",
+      "classification": "classified",
+      "confidence": "Medium",
+      "description": "The contract holds value but its only logic is delegatecall to code it cannot replace.",
+      "detector": "flare-delegatecall-only-exit",
+      "evidence": [
+        "research/patterns.md#P1",
+        "research/incidents/parity-multisig-library.md"
+      ],
+      "line_end": 18,
+      "line_start": 11,
+      "recommendation": "Add a direct withdrawal path, or make the delegatecall target replaceable through an audited admin path.",
+      "rule_id": "FL-LD-001",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "High",
+      "where": [
+        "Wallet"
+      ]
+    }
+  ],
+  "flare_version": "0.1.0",
+  "line_count": 18,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "High",
+  "size_bytes": 641,
+  "source_name": "ld_v1_parity_wallet.sol",
+  "source_sha256": "db6106bf7fc8655adbf3106a686e3641e39dc76544d356337055656d057c79ea",
+  "status": "complete",
+  "unclassified": [
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "arbitrary-send-eth",
+      "line_end": 9,
+      "line_start": 9,
+      "title": "Functions that send Ether to arbitrary destinations",
+      "tool_impact": "High"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "low-level-calls",
+      "line_end": 17,
+      "line_start": 14,
+      "title": "Low level calls",
+      "tool_impact": "Informational"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "missing-zero-check",
+      "line_end": 9,
+      "line_start": 9,
+      "title": "Missing Zero Address Validation",
+      "tool_impact": "Low"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "missing-zero-check",
+      "line_end": 7,
+      "line_start": 7,
+      "title": "Missing Zero Address Validation",
+      "tool_impact": "Low"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "suicidal",
+      "line_end": 8,
+      "line_start": 8,
+      "title": "Functions allowing anyone to destruct the contract",
+      "tool_impact": "High"
+    }
+  ]
+}

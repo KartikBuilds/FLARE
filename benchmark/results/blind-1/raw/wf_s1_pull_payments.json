@@ -1,0 +1,35 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [],
+  "flare_version": "0.1.0",
+  "line_count": 14,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "None found",
+  "size_bytes": 466,
+  "source_name": "wf_s1_pull_payments.sol",
+  "source_sha256": "bef40a3d3e02eca93365fd69e513839db3008599dd4a6cecabdcb6711d93b88b",
+  "status": "complete",
+  "unclassified": [
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "low-level-calls",
+      "line_end": 13,
+      "line_start": 8,
+      "title": "Low level calls",
+      "tool_impact": "Informational"
+    }
+  ]
+}

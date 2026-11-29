@@ -1,0 +1,75 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [
+    {
+      "analyzer": "flare",
+      "category": "Transfer Logic",
+      "classification": "classified",
+      "confidence": "Medium",
+      "description": "Every ETH payout uses transfer or send (2300 gas) and no other payout route exists.",
+      "detector": "flare-fixed-stipend-payout",
+      "evidence": [
+        "research/patterns.md#P4"
+      ],
+      "line_end": 10,
+      "line_start": 5,
+      "recommendation": "Pay out with call{value:} and check the result, or add a way to change the recipient or to withdraw by another route.",
+      "rule_id": "FL-TL-001",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "Medium",
+      "where": [
+        "Splitter"
+      ]
+    }
+  ],
+  "flare_version": "0.1.0",
+  "line_count": 10,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "Medium",
+  "size_bytes": 368,
+  "source_name": "tl_v2_splitter.sol",
+  "source_sha256": "108ab0fdb5b25777469c3e720145552dd61701b405f5a5fe83bd1dc2ff63d2f6",
+  "status": "complete",
+  "unclassified": [
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "arbitrary-send-eth",
+      "line_end": 9,
+      "line_start": 9,
+      "title": "Functions that send Ether to arbitrary destinations",
+      "tool_impact": "High"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "immutable-states",
+      "line_end": 6,
+      "line_start": 6,
+      "title": "State variables that could be declared immutable",
+      "tool_impact": "Optimization"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "missing-zero-check",
+      "line_end": 7,
+      "line_start": 7,
+      "title": "Missing Zero Address Validation",
+      "tool_impact": "Low"
+    }
+  ]
+}

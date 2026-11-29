@@ -265,6 +265,7 @@ Their current implementation status must be checked separately.
                           risk score and level    cases, and limitations
                                                   are documented and
                                                   tested
+                                                  [DEFERRED: SD-01, §9.5]
 
   FR-06                   Provide per-finding     Each recommendation
                           recommendations         links to a defined
@@ -353,7 +354,7 @@ a table exists.
 -   Normalized findings with tool, detector, source location, and
     evidence.
 -   Rule-based classification into the five fund-lock categories.
--   Documented risk score and category breakdown.
+-   Documented severity-based findings and category breakdown. (Numeric risk score: deferred under SD-01, see §9.5.)
 -   Evidence-linked recommendations.
 -   Report export.
 -   Public benchmark and recommendations pages.
@@ -821,7 +822,7 @@ FLARE/
     documentation clearly separated.
 -   Keep raw benchmark outputs immutable; generate result tables from
     scripts.
--   Version the classification rules and risk formula.
+-   Version the classification rules (the risk formula is deferred: SD-01, §9.5).
 -   Never commit secrets, `.env` files, or source samples without
     appropriate licensing and approval.
 -   Keep planned paths labeled as planned until created.
@@ -869,7 +870,7 @@ handling, and duration. - Normalize findings into a stable internal
 schema. - Create versioned classification rules with evidence
 references. - Preserve findings that do not match a rule as
 unclassified. - Define and document the risk formula, weights,
-thresholds, and critical-case behavior. - Create known-positive,
+thresholds, and critical-case behavior [deferred: SD-01, §9.5]. - Create known-positive,
 known-negative, fixed, malformed, and edge-case fixtures. - Run research
 benchmarks with reproducible configurations.
 
@@ -878,7 +879,8 @@ appear as real results. - Parser tests cover normal, empty, malformed,
 and partial tool output. - Every classification is traceable to a rule
 and evidence. - Unknown findings remain visible rather than being
 silently discarded. - Risk scoring has boundary tests and a documented
-rationale. - Benchmark tables can be regenerated from saved raw
+rationale [deferred to the first subsequent release by owner decision SD-01,
+§9.5; not implemented and not met in this release]. - Benchmark tables can be regenerated from saved raw
 outputs. - Claims about accuracy are limited to the dataset and
 methodology.
 
@@ -1075,6 +1077,19 @@ establishes a statistically calibrated interpretation. It must not be
 presented as the probability of losing funds. Show the categories and
 evidence behind the score, and explain that missing detections or
 incomplete analysis can make the score misleading.
+
+**Specification change SD-01 (owner decision, Option C, 2026-11-29).**
+Numerical risk scoring is **deferred to the first subsequent release**.
+For the current release FLARE reports severity-based findings (the
+overall level is the highest severity among classified findings: High,
+Medium, or "None found") and the five fund-lock categories; the four
+fund-access classifications (Permanent Lock, Practical Lock, Conditional
+Lock, Temporary Restriction) are defined in `docs/CLASSIFICATIONS.md` and
+are research judgments, not computed by FLARE. No formula, weights or
+thresholds have been approved or invented. The original numeric-scoring
+requirement (FR-05, the Phase 2 scope item and exit criterion marked
+above) is **not implemented and not claimed as met**; it is rescheduled.
+Record: `docs/SPEC_DECISION_SD-01_RISK_SCORING.md`, `DECISIONS.md` D-15.
 
 ### 9.6 Recommendations
 
@@ -1786,7 +1801,7 @@ and/or explicit owner approval: 1. Local-first architecture versus
 cloud-hosted architecture. 2. Whether public scanning and external
 source lookup are approved. 3. Exact API contract and scan lifecycle. 4.
 Database and result-retention policy. 5. Final risk-score formula and
-category weights. 6. Incident source versions, root causes, and amounts.
+category weights (deferred: SD-01, §9.5). 6. Incident source versions, root causes, and amounts.
 7. Analyzer versions, compatibility, and licensing. 8. PDF generation
 library and report format. 9. Official Capstone diagram rubric and
 deadlines. 10. Repository license and contribution/security-reporting
