@@ -300,20 +300,79 @@ _DETAIL = {
 }
 
 
-def describe() -> dict:
+_COMMON_REQUIRED = ("environment_allow_list", "process_group_kill", "cpu_limit", "file_size_limit", "network_isolation")
+_REQUIRED = {
+    "linux": _COMMON_REQUIRED + ("memory_limit",),
+    # macOS cannot enforce an address-space limit (probe false on every macOS host tested), so it is optional there.
+    "darwin": _COMMON_REQUIRED + ("write_restriction",),
+}
+# Controls that exist only on one platform: absent elsewhere is "not applicable", not a warning.
+_PLATFORM_ONLY = {"write_restriction": "darwin", "memory_limit": "linux"}
+MODES = ("strict", "permissive")
+
+
+def required_controls(platform: str | None = None) -> tuple[str, ...]:
+    return _REQUIRED.get(platform or sys.platform, _COMMON_REQUIRED)
+
+
+def policy(mode: str = "strict", flags: dict[str, bool] | None = None, platform: str | None = None) -> dict:
+    """Which controls this host must have, which it lacks, and whether a scan may run.
+
+    strict: a scan is permitted only when every required control is enforced. permissive: a scan is always
+    permitted, and every missing required control is disclosed as a warning. A flag counts as enforced only
+    if its host probe passed (status()).
+    """
+    flags = status() if flags is None else flags
+    platform = platform or sys.platform
+    required = required_controls(platform)
+    missing_required = [c for c in required if not flags.get(c)]
+    warnings = []
+    for c in missing_required:
+        if mode == "permissive":
+            warnings.append(f"{c}: required but not enforced on this host; the scan ran anyway because "
+                            "FLARE_SANDBOX_MODE=permissive.")
+    for c in _DETAIL:
+        if c in required or flags.get(c):
+            continue
+        only = _PLATFORM_ONLY.get(c)
+        if only and only != platform and c != "memory_limit":
+            continue                      # does not exist on this platform
+        warnings.append(f"{c}: optional here and not enforced on this host; the scan ran without it.")
+    return {"mode": mode, "platform": platform, "required": list(required),
+            "missing_required": missing_required, "warnings": warnings,
+            "scan_permitted": mode == "permissive" or not missing_required}
+
+
+def enforce(mode: str = "strict", flags: dict[str, bool] | None = None, platform: str | None = None) -> dict:
+    """Return the policy, or raise FlareError SANDBOX_UNAVAILABLE (strict mode, required control missing)."""
+    from flare.errors import FlareError
+    p = policy(mode, flags, platform)
+    if not p["scan_permitted"]:
+        raise FlareError("SANDBOX_UNAVAILABLE",
+                         "Scan refused: required sandbox controls are not enforced on this host: "
+                         + ", ".join(p["missing_required"]) + ". Nothing was analysed or stored. "
+                         "See GET /health for the host's sandbox status.")
+    return p
+
+
+def describe(mode: str = "strict", flags: dict[str, bool] | None = None, platform: str | None = None) -> dict:
     """Per-control status for API responses. A control is enforced only if its probe confirmed it on this host.
 
-    Controls with enforced=false did NOT apply to the scans this host ran, so reading the list as protection
-    would be wrong. Calls status(), which is cached after the first probe run.
+    Controls with enforced=false did NOT apply to the scans this host ran. Calls status(), which is cached
+    after the first probe run.
     """
-    flags = status()
+    flags = status() if flags is None else flags
+    pol = policy(mode, flags, platform)
     controls = {}
     for name, detail in _DETAIL.items():
         on = bool(flags.get(name))
         reason = detail if on else f"Not enforced on this host, so it did not apply to scans. {detail}"
-        controls[name] = {"enforced": on, "reason": reason}
+        controls[name] = {"enforced": on, "required": name in pol["required"], "reason": reason}
     return {
-        "platform": sys.platform,
+        "platform": pol["platform"],
+        "mode": mode,
+        "scan_permitted": pol["scan_permitted"],
         "controls": controls,
         "unavailable": [n for n, c in controls.items() if not c["enforced"]],
+        "warnings": pol["warnings"],
     }

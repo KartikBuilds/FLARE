@@ -29,6 +29,7 @@ _STATUS = {
     "FILE_TOO_LARGE": 413,
     "TOO_MANY_LINES": 413,
     "BUSY": 429,
+    "SANDBOX_UNAVAILABLE": 503,
     "SCAN_NOT_FOUND": 404,
 }
 _MAX_NAME_LENGTH = 255
@@ -83,6 +84,7 @@ _ERRORS = {
     413: {"model": ErrorEnvelope, "description": "Input too large (bytes, lines or request body)"},
     422: {"model": ErrorEnvelope, "description": "Input rejected before analysis, or invalid ID or format"},
     429: {"model": ErrorEnvelope, "description": "Concurrent-scan limit reached; nothing stored"},
+    503: {"model": ErrorEnvelope, "description": "Scan refused: a required sandbox control is not enforced on this host (strict mode); nothing analysed or stored"},
     500: {"model": ErrorEnvelope, "description": "Unexpected failure; generic message"},
 }
 
@@ -170,10 +172,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health", responses={200: {"description": "Liveness and version"}})
     async def health():
-        return {"status": "ok", "version": __version__, "sandbox": sandbox.describe()}
+        return {"status": "ok", "version": __version__, "sandbox": sandbox.describe(settings.sandbox_mode)}
 
     @app.post("/scan", response_model=ScanRecord,
-              responses={k: _ERRORS[k] for k in (404, 413, 422, 429, 500)})
+              responses={k: _ERRORS[k] for k in (404, 413, 422, 429, 500, 503)})
     def scan(payload: ScanRequest):
         # A plain `def`: FastAPI runs it in a worker thread, so a scan never blocks the event loop.
         _check_name(payload.name)
@@ -181,7 +183,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raw = payload.source.encode("utf-8")
         except UnicodeEncodeError:
             raise FlareError("INVALID_SOURCE", "The source is not valid UTF-8 text.") from None
-        return {**scans.scan(payload.name, raw), "sandbox": sandbox.describe()}
+        return {**scans.scan(payload.name, raw), "sandbox": sandbox.describe(settings.sandbox_mode)}
 
     def _stored(scan_id: str) -> dict:
         # Note: sandbox status is the status of the host serving this request, not a stored snapshot.
@@ -197,7 +199,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/results/{scan_id}", response_model=ScanRecord,
              responses={k: _ERRORS[k] for k in (404, 422, 500)})
     def results(scan_id: str):
-        return {**_stored(scan_id), "sandbox": sandbox.describe()}
+        return {**_stored(scan_id), "sandbox": sandbox.describe(settings.sandbox_mode)}
 
     @app.get("/results/{scan_id}/report", responses={**{k: _ERRORS[k] for k in (404, 422, 500)}, 200: {
         "description": "Report generated from the stored result",

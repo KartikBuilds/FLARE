@@ -1,14 +1,19 @@
 """Command line: `flare scan <file.sol> [--format json|text] [--timeout SECONDS]`.
 
 Exit codes: 0 complete with no findings, 1 complete with findings,
-2 incomplete or failed (and argparse usage errors).
+2 incomplete or failed (and argparse usage errors),
+3 refused because a required sandbox control is not enforced (strict mode; FLARE_SANDBOX_MODE=permissive overrides).
 """
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
+from flare import sandbox
+from flare.config import load_settings
 from flare.engine import run_scan
+from flare.errors import FlareError
 from flare.models import DISCLAIMER, ScanResult
 
 
@@ -38,6 +43,11 @@ def main(argv: list[str] | None = None) -> int:
     scan.add_argument("--timeout", type=float, default=30.0, help="Seconds before the scan is stopped.")
     args = parser.parse_args(argv)
 
+    try:
+        sandbox.enforce(load_settings().sandbox_mode)
+    except FlareError as exc:
+        print(f"{exc.code}: {exc.message}", file=sys.stderr)
+        return 3
     result = run_scan(args.path, timeout_s=args.timeout)
     print(json.dumps(result.to_dict(), indent=2) if args.format == "json" else _text(result))
     if result.status != "complete":

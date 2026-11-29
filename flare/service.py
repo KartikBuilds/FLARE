@@ -2,6 +2,7 @@
 
 import json
 
+from flare import sandbox
 from flare.config import Settings
 from flare.engine import run_scan_source
 from flare.limits import ScanLimiter
@@ -18,6 +19,7 @@ class ScanService:
     def scan(self, name: str, raw: bytes) -> dict:
         """Raises FlareError for input problems (nothing stored) or BUSY. Otherwise stores and returns the result."""
         source = validate_text(name, raw, max_bytes=self.settings.max_bytes, max_lines=self.settings.max_lines)
+        sandbox.enforce(self.settings.sandbox_mode)        # strict mode: refuse before anything is analysed or stored
         with self.limiter.slot():
             result = run_scan_source(source, timeout_s=self.settings.scan_timeout_s,
                                      memory_mb=self.settings.max_memory_mb)

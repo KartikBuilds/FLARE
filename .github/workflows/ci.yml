@@ -31,6 +31,14 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
           python -m flare.sandbox
+      - name: Dependency vulnerability audit (pinned dependencies)
+        # Audits FLARE's installed pinned dependencies from an isolated venv so the auditor's own
+        # packages are not part of what is audited. Fails on any known vulnerability.
+        run: |
+          python -m venv "$RUNNER_TEMP/audit"
+          "$RUNNER_TEMP/audit/bin/pip" install -q pip-audit==2.10.1
+          "$RUNNER_TEMP/audit/bin/pip-audit" --progress-spinner off \
+            --path "$(python -c 'import site; print(site.getsitepackages()[0])')"
       - name: Test
         env:
           FLARE_ALLOW_COMPILER_DOWNLOAD: "0"
@@ -73,6 +81,25 @@ jobs:
         run: |
           sudo dmesg 2>/dev/null | grep -i -E "apparmor.*userns|userns" | tail -5 || true
           sysctl kernel.apparmor_restrict_unprivileged_userns kernel.unprivileged_userns_clone user.max_user_namespaces 2>&1 || true
+      - name: "4b. Strict mode on the unmodified host (real behaviour; refusal expected where isolation is missing)"
+        run: python -m pytest -v -rs tests/test_strict_mode.py
+      - name: "4c. R-06 experiment: AppArmor profile that permits only /usr/bin/unshare (no global sysctl change)"
+        if: matrix.os == 'ubuntu-latest'
+        continue-on-error: true
+        run: |
+          sudo cp docs/security/apparmor/flare-unshare /etc/apparmor.d/flare-unshare
+          sudo apparmor_parser -r /etc/apparmor.d/flare-unshare
+          sysctl kernel.apparmor_restrict_unprivileged_userns
+          echo "--- unshare -rn true with profile"; unshare -rn true; echo "exit=$?"
+          python -m flare.sandbox --explain
+          python -m pytest -v -rs tests/test_sandbox.py::test_network_is_unreachable_from_the_worker tests/test_strict_mode.py
+      - name: "4d. Remove the experimental profile (restore the unmodified host)"
+        if: always() && matrix.os == 'ubuntu-latest'
+        continue-on-error: true
+        run: |
+          sudo apparmor_parser -R /etc/apparmor.d/flare-unshare || true
+          sudo rm -f /etc/apparmor.d/flare-unshare
+          python -m flare.sandbox
       - name: "5. Experiment: relax the AppArmor userns restriction, then re-run FLARE's own probe"
         continue-on-error: true
         run: |
