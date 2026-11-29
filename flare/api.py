@@ -6,13 +6,16 @@ incomplete ones, is stored and returned with HTTP 200 and an explicit `status`. 
 sample or invented findings.
 """
 
+import json
 import logging
+import mimetypes
 import time
 import uuid
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -20,10 +23,30 @@ from flare import sandbox
 from flare import __version__
 from flare.config import Settings, load_settings
 from flare.errors import FlareError
-from flare.report import to_json, to_markdown
+from flare.report import to_json, to_markdown, to_pdf
+from flare.rules import RULES
 from flare.service import ScanService
 
 log = logging.getLogger("flare.api")
+
+_REPO = Path(__file__).resolve().parent.parent
+BENCHMARK_RESULTS = _REPO / "benchmark" / "results"
+WEB_DIST = Path(__file__).resolve().parent / "web" / "dist"
+CATEGORIES = ["Library Dependencies", "Withdrawal Failures", "Missing Recovery", "State Transitions", "Transfer Logic"]
+# Scripts only from this origin; styles from this origin (React sets no inline styles we rely on).
+_CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+        "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'none'")
+_SECURITY_HEADERS = {
+    "Content-Security-Policy": _CSP,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "DENY",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("image/svg+xml", ".svg")
 
 _STATUS = {
     "FILE_TOO_LARGE": 413,
@@ -31,6 +54,8 @@ _STATUS = {
     "BUSY": 429,
     "SANDBOX_UNAVAILABLE": 503,
     "SCAN_NOT_FOUND": 404,
+    "BENCHMARK_UNAVAILABLE": 404,
+    "UI_NOT_BUILT": 404,
 }
 _MAX_NAME_LENGTH = 255
 
@@ -110,6 +135,30 @@ def _log_request(request: Request, request_id: str, status: int, started: float)
     )
 
 
+def _secure(response, path: str = ""):
+    for key, value in _SECURITY_HEADERS.items():
+        # FastAPI's interactive /docs page loads its own scripts; it keeps the other headers.
+        if key == "Content-Security-Policy" and path == "/docs":
+            continue
+        response.headers[key] = value
+    return response
+
+
+def _benchmark_runs() -> list[dict]:
+    """Every benchmark run whose metrics.json the pipeline generated. Nothing is computed here."""
+    runs = []
+    if not BENCHMARK_RESULTS.is_dir():
+        return runs
+    for metrics in sorted(BENCHMARK_RESULTS.glob("*/metrics.json")):
+        try:
+            data = json.loads(metrics.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        label = metrics.parent.name
+        runs.append({"label": label, "blind": label.startswith("blind-"), "metrics": data})
+    return runs
+
+
 def _check_name(name: str) -> None:
     if (not name or len(name) > _MAX_NAME_LENGTH or "/" in name or "\\" in name
             or any(ord(ch) < 32 or ord(ch) == 127 for ch in name)):
@@ -134,7 +183,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             declared = request.headers.get("content-length", "")
             if declared.isdigit() and int(declared) > body_limit:
                 _log_request(request, request_id, 413, started)
-                return _envelope(413, "FILE_TOO_LARGE", "The request body exceeds the permitted size.", request_id)
+                return _secure(_envelope(413, "FILE_TOO_LARGE", "The request body exceeds the permitted size.", request_id))
         try:
             response = await call_next(request)
         except Exception as exc:
@@ -144,8 +193,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 type(exc).__name__,
                 extra={"request_id": request_id, "method": request.method, "path": request.url.path, "status": 500},
             )
-            return _envelope(500, "INTERNAL_ERROR", "An unexpected error occurred. Quote the request ID when reporting it.", request_id)
+            return _secure(_envelope(500, "INTERNAL_ERROR", "An unexpected error occurred. Quote the request ID when reporting it.", request_id))
         response.headers["X-Request-ID"] = request_id
+        _secure(response, request.url.path)
         _log_request(request, request_id, response.status_code, started)
         return response
 
@@ -169,7 +219,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/", responses={200: {"description": "Service name, version and endpoints"}})
     async def root():
-        return {"name": "FLARE", "version": __version__, "docs": "/docs", "endpoints": ["/health", "/scan", "/results/{scan_id}", "/results/{scan_id}/report"]}
+        return {"name": "FLARE", "version": __version__, "docs": "/docs", "endpoints": ["/health", "/scan", "/results/{scan_id}", "/results/{scan_id}/report",
+                                                                                     "/recommendations", "/benchmark", "/ui/"]}
 
     @app.get("/health", responses={200: {"description": "Liveness and version"}})
     async def health():
@@ -204,13 +255,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/results/{scan_id}/report", responses={**{k: _ERRORS[k] for k in (404, 422, 500)}, 200: {
         "description": "Report generated from the stored result",
-        "content": {"text/markdown": {}, "application/json": {}}}})
+        "content": {"text/markdown": {}, "application/json": {}, "application/pdf": {}}}})
     def report(scan_id: str, format: str = "md"):
         result = _stored(scan_id)
         if format == "md":
             return PlainTextResponse(to_markdown(result), media_type="text/markdown; charset=utf-8")
         if format == "json":
             return PlainTextResponse(to_json(result), media_type="application/json")
-        raise FlareError("INVALID_FORMAT", "The report format must be md or json.")
+        if format == "pdf":
+            return Response(to_pdf(result), media_type="application/pdf", headers={
+                "Content-Disposition": f'attachment; filename="flare-report-{result["scan_id"]}.pdf"'})
+        raise FlareError("INVALID_FORMAT", "The report format must be md, json or pdf.")
+
+    @app.get("/recommendations", responses={200: {"description": "The versioned rule catalogue (FR-06, FR-09)"}})
+    def recommendations():
+        return {"categories": CATEGORIES, "rules": [{
+            "rule_id": r.rule_id, "version": r.version, "category": r.category, "secondary_category": r.secondary,
+            "severity": r.severity, "title": r.title, "recommendation": r.recommendation, "pattern": r.pattern,
+            "evidence": list(r.evidence), "detector": r.detector, "origin": r.origin} for r in RULES]}
+
+    @app.get("/benchmark", responses={**{k: _ERRORS[k] for k in (404, 500)}, 200: {
+        "description": "Generated benchmark metrics, served verbatim (FR-08)"}})
+    def benchmark():
+        runs = _benchmark_runs()
+        if not runs:
+            raise FlareError("BENCHMARK_UNAVAILABLE", "No generated benchmark results are available on this installation.")
+        return {"runs": runs}
+
+    @app.get("/ui", include_in_schema=False)
+    @app.get("/ui/{path:path}", include_in_schema=False)
+    def ui(path: str = ""):
+        root = WEB_DIST.resolve()
+        index = root / "index.html"
+        if not index.is_file():
+            raise FlareError("UI_NOT_BUILT", "The web interface is not built. Run `npm ci && npm run build` in frontend/.")
+        if path:
+            target = (root / path).resolve()
+            if target.is_relative_to(root) and target.is_file():
+                return FileResponse(target)
+            if path.startswith("assets/") or "." in path.rsplit("/", 1)[-1]:
+                raise StarletteHTTPException(status_code=404)
+        return FileResponse(index, headers={"Cache-Control": "no-store"})
 
     return app

@@ -6,3 +6,7 @@ __pycache__/
 .superpowers/
 crytic-export/
 .graph-indexer/
+node_modules/
+flare/web/dist/
+frontend/test-results/
+frontend/playwright-report/

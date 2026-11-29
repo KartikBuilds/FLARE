@@ -102,7 +102,9 @@ def test_reports_match_the_stored_result(client):
     md = client.get(f"/results/{sid}/report", params={"format": "md"})
     assert md.status_code == 200 and md.headers["content-type"].startswith("text/markdown")
     assert "FL-MR-001" in md.text and f"lines {body['findings'][0]['line_start']}-" in md.text
-    assert client.get(f"/results/{sid}/report", params={"format": "pdf"}).status_code == 422
+    # Phase 5 added PDF (FR-07); its content is checked in tests/test_phase5_api.py.
+    assert client.get(f"/results/{sid}/report", params={"format": "pdf"}).status_code == 200
+    assert client.get(f"/results/{sid}/report", params={"format": "html"}).status_code == 422
     assert client.get(f"/results/{uuid.uuid4()}/report").status_code == 404
 
 
@@ -165,6 +167,8 @@ EXPECTED_OPENAPI = {
     ("get", "/results/{scan_id}/report"): {"200", "404", "422", "500"},
     ("get", "/health"): {"200"},
     ("get", "/"): {"200"},
+    ("get", "/recommendations"): {"200"},
+    ("get", "/benchmark"): {"200", "404", "500"},
 }
 
 
