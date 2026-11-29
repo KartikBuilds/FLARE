@@ -185,10 +185,10 @@ def _benchmark_runs() -> list[dict]:
 
 
 def _check_name(name: str) -> None:
-    if (not name or len(name) > _MAX_NAME_LENGTH or "/" in name or "\\" in name
+    if (not name or len(name.encode("utf-8")) > _MAX_NAME_LENGTH or "/" in name or "\\" in name
             or any(ord(ch) < 32 or ord(ch) == 127 for ch in name)):
         raise FlareError("INVALID_FILE_NAME", "The file name must be a plain name without folders.")
-    if not name.lower().endswith(".sol"):
+    if not name.endswith(".sol"):
         raise FlareError("UNSUPPORTED_FILE_TYPE", "Only Solidity (.sol) files are supported.")
 
 

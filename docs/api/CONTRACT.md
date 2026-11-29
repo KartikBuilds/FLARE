@@ -51,7 +51,7 @@ Every error uses one envelope, and the same `request_id` is in the `X-Request-ID
 | FILE_TOO_LARGE, TOO_MANY_LINES | 413 | Over 500,000 bytes or 3,000 lines (or request body over 2× limit + 4 KB) |
 | UNSUPPORTED_FILE_TYPE | 422 | Name not ending in `.sol` |
 | INVALID_FILE_NAME | 422 | Name has folders or is over 255 characters |
-| INVALID_SOURCE, EMPTY_SOURCE, NO_PRAGMA, UNRESOLVED_IMPORT | 422 | Source checks (shared with the CLI) |
+| INVALID_SOURCE, EMPTY_SOURCE, NO_PRAGMA, NO_CONTRACT, UNRESOLVED_IMPORT | 422 | Source checks (shared with the CLI). NO_CONTRACT: no contract, library or interface is declared. The name must end in lower-case `.sol` and be at most 255 UTF-8 bytes |
 | VALIDATION_ERROR | 422 | Body does not match the contract; the input is not echoed |
 | INVALID_SCAN_ID, INVALID_FORMAT | 422 | Scan ID is not a UUID; report format not `md`, `json` or `pdf` |
 | BENCHMARK_UNAVAILABLE, UI_NOT_BUILT | 404 | No generated benchmark results; web interface not built |

@@ -8,6 +8,7 @@ const ADVICE: Record<string, string> = {
   TOO_MANY_LINES: "Reduce the file to the line limit, or scan the contracts one file at a time.",
   UNRESOLVED_IMPORT: "FLARE scans one self-contained file. Flatten the contract so it has no imports, then scan again.",
   NO_PRAGMA: "Add a pragma solidity line so FLARE can choose the compiler.",
+  NO_CONTRACT: "Paste the whole contract: the file must declare at least one contract, library or interface.",
   NETWORK: "Start the server with the command in docs/RUNNING.md, then try again.",
   INTERNAL_ERROR: "Quote the request ID below when reporting this.",
 };
