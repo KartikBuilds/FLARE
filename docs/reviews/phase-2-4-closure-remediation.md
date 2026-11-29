@@ -1,6 +1,6 @@
 # Remediation log: Phase 1-4 gate review round 1 (builder-authored)
 
-Review: `docs/reviews/phase-2-4-closure-gate.md` (qa-security-validation, Opus), round 1 verdict **FAIL** (0 Critical, 3 Important, 12 Minor), committed unedited in `bc8ac42`-series history. This log is written by the builder; it does not change the reviewer's verdict. A fresh independent review decides.
+Review: `docs/reviews/phase-2-4-closure-gate.md` (qa-security-validation, Opus), round 1 verdict **FAIL** (0 Critical, 3 Important, 12 Minor), committed unedited in `fc417f4`. This log is written by the builder; it does not change the reviewer's verdict. A fresh independent review decides.
 
 Each fix: test written first and seen failing (RED), then the code change (GREEN), then the full suite. Tests are in `tests/test_review_round_2_4.py` unless stated.
 
