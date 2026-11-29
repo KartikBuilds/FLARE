@@ -9,12 +9,12 @@ fund-lock categories it hits, where, and what to change.
 
 | Name | Hex | Role |
 |---|---|---|
-| Slate paper | `#EEF1F4` | page background (light) |
-| Ink | `#18212B` | text |
-| Cobalt | `#2742C7` | actions, links, focus ring |
+| White `#FFFFFF` / Black `#000000` | page and ink (swapped in dark mode) — official palette |
+| Violet `#7D39EB` | actions, links, focus (light mode) — official palette |
+| Lime `#C6FF33` | accent in dark mode; fill behind black text ("None found", sandbox OK) — official palette |
 | Seal red | `#A8231C` | High severity |
 | Ochre | `#7A5200` | Medium severity, warnings |
-| Verdigris | `#1E6A65` | "None found", enforced controls |
+| (functional) | — | "None found" uses black on lime |
 
 Dark mode swaps paper/ink (`#121820` / `#E4E9EF`) and lightens the signal colours to keep
 4.5:1 contrast. Severity is never conveyed by colour alone: every chip carries its word.
