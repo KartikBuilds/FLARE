@@ -1,4 +1,4 @@
-# Known limitations (as of Phase 5)
+# Known limitations (release 1.0.0)
 
 ## Sandbox and platform controls (verified by probe on each host)
 Every control below is reported as enforced only when a probe on that host confirms it. Status is shown in `GET /health`, `POST /scan` and `GET /results/{id}` (`sandbox.controls`, `unavailable`, `warnings`, `mode`, `scan_permitted`) and by `python -m flare.sandbox --explain`. **It describes the host serving the request, not a snapshot stored with the scan** (RISK_ACCEPTANCE.md R-01).
@@ -9,6 +9,7 @@ Every control below is reported as enforced only when a probe on that host confi
 - **Not a security boundary.** The worker is a restricted process running as the same user. A bug in the compiler or Slither runs with the user's file access. A container or VM is the upgrade path (R-02).
 
 ## Compilers
+- **Compilers live inside the virtual environment** FLARE runs from (`.venv/.solc-select`). Compilers installed earlier under `~/.solc-select` are not used: run `python -m flare.compiler install` once after upgrading.
 - Scans **do not download compilers** by default. The pinned set (0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.24, 0.8.39) is installed with `python -m flare.compiler install`. A contract that needs another version fails with `UNSUPPORTED_COMPILER`.
 - Setting `FLARE_ALLOW_COMPILER_DOWNLOAD=1` restores on-demand downloads. Downloads then happen inside the API process, not the worker.
 - All six pinned compilers were executed and compiled a trivial contract on macOS arm64 and x86-64 (`test_every_pinned_compiler_runs_and_compiles_on_this_host`, CI run `46250560332`). On Linux arm64, the official solc binaries before 0.8.31 are x86-64 only; tests there run them under qemu emulation (D-08).
@@ -17,7 +18,8 @@ Every control below is reported as enforced only when a probe on that host confi
 - **No numeric risk score.** Deferred on the owner's instruction. Results carry the highest classified severity only. The README's Phase 2 risk-scoring criterion is **deferred to the first subsequent release** by owner decision SD-01 (Option C); the README is amended. It is not implemented and not claimed as met (docs/SPEC_DECISION_SD-01_RISK_SCORING.md).
 - **Fund-access classifications are research labels** (`docs/CLASSIFICATIONS.md`); FLARE does not compute them per finding (D-17).
 - **Levels are High, Medium or None found.** No rule emits Low or Critical, although the README's vocabulary has them.
-- **Pattern P2 has no detector.** Only ETH is considered. Token-only locks are not checked.
+- **Pattern P2 has no detector.** P2 (a mandatory external dependency on every exit path, including its own replacement) is the pattern of the Percent Finance incident, one of the two verified real-world incidents behind the taxonomy. FLARE does not detect it.
+- **Only ETH is checked for being locked.** Tokens held by a contract are not checked (the unchecked-transfer rule FL-TL-002 is a different issue).
 - **Inline-assembly `delegatecall` was not tested** and may be missed.
 - **The benchmark is small and synthetic** (3 vulnerable contracts per category). It shows the detectors match their written patterns, not real-world recall or precision.
 - **Other analyzers** (Aderyn, Mythril, Securify) were not evaluated.

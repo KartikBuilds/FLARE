@@ -10,3 +10,4 @@ node_modules/
 flare/web/dist/
 frontend/test-results/
 frontend/playwright-report/
+.claude/worktrees/

@@ -56,12 +56,28 @@ def test_benchmark_without_results_says_so_instead_of_showing_zeros(client, tmp_
     assert resp.json()["error"]["code"] == "BENCHMARK_UNAVAILABLE"
 
 
-def test_benchmark_skips_a_run_whose_metrics_are_not_valid_json(client, tmp_path, monkeypatch):
+@pytest.mark.parametrize("content", ["{not json", '{"metrics": [1, 2]}', '{"metrics": {"Missing Recovery": {"recall": 1}}}', "[]"])
+def test_benchmark_with_damaged_metrics_says_so(client, tmp_path, monkeypatch, content):
+    # Phase 5 gate M-1/M-2: a corrupt or wrong-shaped file is reported as damaged, not as absent,
+    # and is never served for the page to render.
     (tmp_path / "bad").mkdir()
-    (tmp_path / "bad" / "metrics.json").write_text("{not json")
+    (tmp_path / "bad" / "metrics.json").write_text(content)
     monkeypatch.setattr(api_module, "BENCHMARK_RESULTS", tmp_path)
     resp = client.get("/benchmark")
-    assert resp.status_code == 404
+    assert resp.status_code == 500
+    assert resp.json()["error"]["code"] == "BENCHMARK_INVALID"
+    assert "bad" in resp.json()["error"]["message"]
+
+
+def test_ui_null_byte_is_not_found_not_a_server_error(tmp_path, monkeypatch):
+    # Phase 5 gate M-3.
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<!doctype html>")
+    monkeypatch.setattr(api_module, "WEB_DIST", dist)
+    client = TestClient(create_app(load_settings({"FLARE_DB_PATH": str(tmp_path / "f.db")})))
+    assert client.get("/ui/%00").status_code == 404
+    assert client.get("/ui/assets/a%00.js").status_code == 404
 
 
 def test_security_headers_on_every_response(client):
@@ -70,6 +86,8 @@ def test_security_headers_on_every_response(client):
         assert resp.headers["X-Content-Type-Options"] == "nosniff"
         assert resp.headers["Referrer-Policy"] == "no-referrer"
         assert resp.headers["X-Frame-Options"] == "DENY"
+        assert resp.headers["Cross-Origin-Resource-Policy"] == "same-origin"  # Phase 5 gate M-6
+        assert "camera=()" in resp.headers["Permissions-Policy"]
         csp = resp.headers["Content-Security-Policy"]
         assert "default-src 'self'" in csp and "frame-ancestors 'none'" in csp
         assert "unsafe-inline" not in csp.split("style-src")[0]  # never for scripts

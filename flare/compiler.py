@@ -11,7 +11,14 @@ import sys
 from pathlib import Path
 
 import semantic_version
-from solc_select import solc_select
+
+# solc-select stores compilers under $VIRTUAL_ENV when it is set and under the home directory
+# otherwise, so an activated and a non-activated run of the same venv looked in different places.
+# Inside a virtual environment, always use the venv FLARE runs from (even if another venv is active).
+if sys.prefix != sys.base_prefix:
+    os.environ["VIRTUAL_ENV"] = sys.prefix
+
+from solc_select import solc_select  # noqa: E402
 
 from flare.errors import FlareError
 

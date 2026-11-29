@@ -15,7 +15,7 @@ Local-first. Bind to 127.0.0.1 only. Start: `uvicorn --factory flare.api:create_
 | GET | `/benchmark` | `{"runs": [{"label", "blind", "metrics"}]}`: every `benchmark/results/<label>/metrics.json` the benchmark pipeline generated, served verbatim. 404 `BENCHMARK_UNAVAILABLE` when there are none. |
 | GET | `/ui/` | The web interface (built with `npm run build` in `frontend/`). 404 `UI_NOT_BUILT` when it has not been built. |
 
-Every response carries `Content-Security-Policy` (`default-src 'self'; script-src 'self'; ... frame-ancestors 'none'`; not on `/docs`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` and `Cross-Origin-Opener-Policy: same-origin`.
+Every response carries `Content-Security-Policy` (`default-src 'self'; script-src 'self'; ... frame-ancestors 'none'`; not on `/docs`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin` and a `Permissions-Policy` that disables camera, microphone, geolocation, payment and USB.
 
 ## Scan outcomes
 
@@ -55,6 +55,7 @@ Every error uses one envelope, and the same `request_id` is in the `X-Request-ID
 | VALIDATION_ERROR | 422 | Body does not match the contract; the input is not echoed |
 | INVALID_SCAN_ID, INVALID_FORMAT | 422 | Scan ID is not a UUID; report format not `md`, `json` or `pdf` |
 | BENCHMARK_UNAVAILABLE, UI_NOT_BUILT | 404 | No generated benchmark results; web interface not built |
+| BENCHMARK_INVALID | 500 | A generated `metrics.json` is unreadable or not in the expected shape (names the run) |
 | SCAN_NOT_FOUND, NOT_FOUND | 404 | Unknown result or path |
 | BUSY | 429 | The concurrent-scan limit is reached |
 | SANDBOX_UNAVAILABLE | 503 | Strict mode: a required sandbox control is not enforced on this host |

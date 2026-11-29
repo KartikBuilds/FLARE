@@ -12,8 +12,9 @@ export function BenchmarkPage() {
       <div className="page-narrow">
         <h1>Benchmark</h1>
         <p className="lede">
-          Measured results from running FLARE's real engine on a corpus that was frozen before any detector existed.
-          The figures below are read from the generated <code>metrics.json</code>; nothing is typed in by hand.
+          Measured results from running FLARE's real engine on a corpus that was frozen before any FLARE detector or
+          rule was written (the stock Slither detectors were already mapped). The figures below are read from the
+          generated <code>metrics.json</code>; nothing is typed in by hand.
         </p>
       </div>
       {load.state === "loading" && <p role="status">Loading benchmark…</p>}
@@ -27,8 +28,11 @@ export function BenchmarkPage() {
   );
 }
 
+type Flagged = { id: string; label: string; flagged_categories: string[] };
+
 function Run({ run }: { run: BenchmarkRun }) {
   const m = run.metrics;
+  const flaggedControls = (m.safe_or_clean_flagged_in_any_category as Flagged[] | undefined) ?? [];
   return (
     <section aria-labelledby={`run-${run.label}`}>
       <h2 id={`run-${run.label}`}>
@@ -48,7 +52,22 @@ function Run({ run }: { run: BenchmarkRun }) {
           </ul>
         </div>
       )}
-      <div className="table-wrap">
+      <div className="panel panel-warn">
+        <h3 className="panel-title">How to read these numbers</h3>
+        <ul className="plain-list">
+          <li>
+            The same person wrote the corpus and the FLARE detectors. The detectors were developed on separate
+            fixtures, but this is not an independent test.
+          </li>
+          <li>
+            Each category's controls include the same three clean contracts, so the false-alarm rates are not
+            independent of each other. Precision and false-alarm rates have no interval and rest on very few
+            contracts.
+          </li>
+          <li>Findings outside a contract's labelled category are listed below the table, not hidden.</li>
+        </ul>
+      </div>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={`Metrics for run ${run.label}`}>
         <table className="table">
           <thead>
             <tr>
@@ -58,6 +77,7 @@ function Run({ run }: { run: BenchmarkRun }) {
               <th scope="col">Precision</th>
               <th scope="col">False alarms on controls</th>
               <th scope="col">Missed</th>
+              <th scope="col">Also flagged here (other categories' vulnerable contracts)</th>
             </tr>
           </thead>
           <tbody>
@@ -67,6 +87,18 @@ function Run({ run }: { run: BenchmarkRun }) {
           </tbody>
         </table>
       </div>
+      {flaggedControls.length > 0 && (
+        <>
+          <h3>Safe or clean contracts flagged in any category</h3>
+          <ul className="plain-list">
+            {flaggedControls.map((c) => (
+              <li key={c.id}>
+                <code>{c.id}</code> (labelled {c.label}): flagged for {c.flagged_categories.join(", ")}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {m.tool_failures && m.tool_failures.length > 0 && (
         <p>
           Tool failures (excluded from the rates): <code>{m.tool_failures.join(", ")}</code>
@@ -78,6 +110,7 @@ function Run({ run }: { run: BenchmarkRun }) {
 
 function Row({ cat, c }: { cat: string; c: CategoryMetrics }) {
   const [lo, hi] = c.recall_95ci_wilson ?? [null, null];
+  const cross = (c["flagged_on_other_categories_vulnerable (not counted as TP or FP)"] as string[] | undefined) ?? [];
   return (
     <tr>
       <th scope="row">{cat}</th>
@@ -87,11 +120,14 @@ function Row({ cat, c }: { cat: string; c: CategoryMetrics }) {
       <td>
         {pct(lo)} to {pct(hi)}
       </td>
-      <td>{pct(c.precision)}</td>
+      <td>
+        {pct(c.precision)} ({c.true_positive.length} of {c.true_positive.length + c.false_positive_on_controls.length} flagged)
+      </td>
       <td>
         {pct(c.false_alarm_rate_on_controls)} ({c.false_positive_on_controls.length}/{c.controls})
       </td>
       <td>{c.false_negative.length ? c.false_negative.join(", ") : "none"}</td>
+      <td>{cross.length ? cross.map((id) => <code key={id}>{id} </code>) : "none"}</td>
     </tr>
   );
 }

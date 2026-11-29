@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flare-fundlock"
-version = "0.1.0"
+version = "1.0.0"
 description = "FLARE: Fund-Lock Assessment and Risk Evaluation for Solidity"
 requires-python = ">=3.11"
 license = { text = "AGPL-3.0-only" }

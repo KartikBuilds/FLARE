@@ -1,6 +1,6 @@
 # FLARE benchmark
 
-Pre-registered before any detector existed (frozen hash in `FROZEN.json`; `tests/test_benchmark_frozen.py` fails if anything changes).
+Pre-registered before any FLARE detector or rule was written (the stock Slither detectors were already mapped) (frozen hash in `FROZEN.json`; `tests/test_benchmark_frozen.py` fails if anything changes).
 
 **Unit of analysis:** the contract (one `.sol` file). A contract counts as *flagged for category C* if at least one classified finding has primary category C.
 

@@ -10,6 +10,7 @@ test("a vulnerable contract shows the finding, and every report download matches
   await expect(page.getByTestId("verdict")).toContainText("High");
   await expect(page.getByTestId("compartment-Missing Recovery")).toContainText("1");
   await expect(page.getByText("FL-MR-001").first()).toBeVisible();
+  await expect(page.getByText("What to change:").first()).toBeVisible();
   const id = page.url().split("/results/")[1];
   expect(id).toMatch(/^[0-9a-f-]{36}$/);
 
@@ -71,6 +72,8 @@ test("benchmark page shows exactly the generated metrics", async ({ page }) => {
   for (const [cat, m] of Object.entries<{ recall: number; true_positive: string[]; vulnerable_contracts: number }>(metrics.metrics)) {
     const row = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: cat, exact: true }) });
     await expect(row).toContainText(`${Math.round(m.recall * 100)}% (${m.true_positive.length}/${m.vulnerable_contracts})`);
+    const [lo, hi] = (m as unknown as { recall_95ci_wilson: [number, number] }).recall_95ci_wilson;
+    await expect(row).toContainText(`${Math.round(lo * 100)}% to ${Math.round(hi * 100)}%`);
   }
   await expect(page.getByText(metrics.caveats[0])).toBeVisible();
 });
@@ -93,11 +96,44 @@ test("pages have no automatically detectable accessibility violations", async ({
   expect(errors).toEqual([]);
 });
 
-test("keyboard users can reach the form and run a scan", async ({ page }) => {
+test("keyboard users can run a scan and download the report with visible focus", async ({ page }) => {
   await page.goto("/ui/");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("File name")).toBeFocused();
+  const name = page.getByLabel("File name");
+  await expect(name).toBeFocused();
+  // Focus is visible: the focused control draws an outline.
+  expect(await name.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("Locked.sol");
+  await page.keyboard.press("Tab"); // file picker
+  await page.keyboard.press("Tab"); // source
+  await expect(page.getByLabel("Solidity source")).toBeFocused();
+  await page.getByLabel("Solidity source").fill(fixture("locked_ether.sol")); // typing a whole file key by key adds nothing
+  await page.keyboard.press("Tab");
+  const run = page.getByRole("button", { name: "Run scan" });
+  await expect(run).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("verdict")).toContainText("High");
+  const pdf = page.getByRole("link", { name: "Download PDF" });
+  for (let i = 0; i < 40 && !(await pdf.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+  await expect(pdf).toBeFocused();
+  expect(await pdf.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+  const [d] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+  expect(await d.path()).toBeTruthy();
+});
+
+test("the About page states what is checked, not checked, stored, and the approved use", async ({ page }) => {
+  await page.goto("/ui/#/about");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("not a security audit");
+  for (const cat of ["Library Dependencies", "Withdrawal Failures", "Missing Recovery", "State Transitions", "Transfer Logic"])
+    await expect(main).toContainText(cat);
+  await expect(main).toContainText("pattern P2");
+  await expect(main).toContainText("only ETH is checked");
+  await expect(main).toContainText("never written to the database");
+  await expect(main).toContainText("file name, size, line count, SHA-256");
+  await expect(main).toContainText("approved for local use on a trusted machine");
 });

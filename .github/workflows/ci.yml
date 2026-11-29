@@ -99,6 +99,45 @@ jobs:
         env:
           PYTHON: python
         run: npx playwright test
+  release-check:
+    # Clean-setup release verification: follows docs/RUNNING.md on a fresh runner, then runs the live
+    # Phase 4 workflow, the web interface and the performance baseline against a real server.
+    # ubuntu-22.04 allows unprivileged user namespaces, so strict mode is satisfied without changes.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install exactly as docs/RUNNING.md says
+        run: |
+          python3 -m venv .venv && . .venv/bin/activate
+          pip install -e ".[dev]"
+          python -m flare.compiler install
+          (cd frontend && npm ci --no-fund && npm run build)
+      - name: Strict sandbox is satisfied on this host
+        run: .venv/bin/python -m flare.sandbox --explain
+      - name: Full test suite from the clean install
+        run: .venv/bin/python -m pytest -q
+      - name: Command line scan without activating the venv
+        run: |
+          set +e
+          .venv/bin/flare scan tests/fixtures/locked_ether.sol --format text; code=$?
+          set -e
+          test "$code" -eq 1   # 1 = findings reported
+      - name: Live API workflow (real compiler, real Slither)
+        run: .venv/bin/python -m scripts.phase4_smoke
+      - name: Web interface, benchmark and recommendations are served
+        run: |
+          .venv/bin/uvicorn --factory flare.api:create_app --host 127.0.0.1 --port 8000 &
+          for i in $(seq 30); do curl -sf localhost:8000/health >/dev/null && break; sleep 1; done
+          curl -sf localhost:8000/ui/ | grep -q '<div id="root">'
+          curl -sf localhost:8000/benchmark | python -c "import json,sys; assert json.load(sys.stdin)['runs']"
+          curl -sf localhost:8000/recommendations | python -c "import json,sys; assert len(json.load(sys.stdin)['rules']) == 6"
+          .venv/bin/python scripts/perf_baseline.py http://127.0.0.1:8000
   network-isolation-diagnosis:
     # Diagnostic only. Establishes WHY network isolation is not available on GitHub-hosted Linux runners:
     # runner configuration or FLARE's implementation. It changes a kernel setting on the throwaway runner
