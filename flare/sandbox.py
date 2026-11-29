@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -69,9 +70,14 @@ def _darwin_wrap(cmd: list[str], work: Path) -> list[str] | None:
     return [exe, "-p", _darwin_profile(work), *cmd]
 
 
-@lru_cache(maxsize=1)
-def _probe_tmp() -> str:
-    return tempfile.mkdtemp(prefix="flare-probe-")
+@contextmanager
+def _probe_dir():
+    """A scratch directory for one probe run, removed afterwards on every path."""
+    d = tempfile.mkdtemp(prefix="flare-probe-")
+    try:
+        yield Path(d)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
 
 
 @lru_cache(maxsize=1)
@@ -82,7 +88,11 @@ def network_isolation_available() -> bool:
     from the sandbox fails with a permission error (the sandbox denies it), while the same connect
     outside the sandbox fails only with 'connection refused'.
     """
-    work = Path(_probe_tmp())
+    with _probe_dir() as work:
+        return _network_probe(work)
+
+
+def _network_probe(work: Path) -> bool:
     if sys.platform == "linux":
         if not shutil.which("unshare"):
             return False
@@ -124,9 +134,9 @@ def memory_limit_enforced() -> bool:
     """True only if a 64 MB address-space limit stops a 300 MB allocation on this host."""
     if sys.platform != "linux":
         return False
-    work = Path(_probe_tmp())
-    r = run_worker([sys.executable, "-c", "x = bytearray(300 * 1024 * 1024); print('ALLOCATED')"],
-                   work, 20, Limits(memory_mb=64), isolate_network=False)
+    with _probe_dir() as work:
+        r = run_worker([sys.executable, "-c", "x = bytearray(300 * 1024 * 1024); print('ALLOCATED')"],
+                       work, 20, Limits(memory_mb=64), isolate_network=False)
     return "ALLOCATED" not in r.stdout and r.returncode != 0
 
 
@@ -135,7 +145,11 @@ def darwin_write_restriction_enforced() -> bool:
     """macOS: a sandboxed process can write inside its work directory but not outside it."""
     if sys.platform != "darwin":
         return False
-    work = Path(_probe_tmp())
+    with _probe_dir() as work:
+        return _write_probe(work)
+
+
+def _write_probe(work: Path) -> bool:
     outside = Path(tempfile.gettempdir()) / f"flare-outside-{os.getpid()}"
     code = (f"open({str(outside)!r}, 'w').write('x'); print('WROTE-OUTSIDE')")
     cmd = _darwin_wrap([sys.executable, "-c", code], work)
@@ -184,11 +198,12 @@ def _worker_sandbox_ok(work: Path) -> bool:
     and status() says so."""
     if not network_isolation_available() or not darwin_write_restriction_enforced():
         return False
-    probe = _darwin_wrap([sys.executable, "-c", "print('CANARY-OK')"], Path(_probe_tmp()))
-    if probe is None:
-        return False
-    r = subprocess.run(probe, capture_output=True, text=True, timeout=20, cwd=_probe_tmp())
-    return "CANARY-OK" in r.stdout
+    with _probe_dir() as d:
+        probe = _darwin_wrap([sys.executable, "-c", "print('CANARY-OK')"], d)
+        if probe is None:
+            return False
+        r = subprocess.run(probe, capture_output=True, text=True, timeout=20, cwd=d)
+        return "CANARY-OK" in r.stdout
 
 
 def run_worker(cmd: list[str], work: Path, timeout_s: float, limits: Limits,
@@ -213,3 +228,8 @@ def run_worker(cmd: list[str], work: Path, timeout_s: float, limits: Limits,
         finally:
             _kill_group(proc.pid)          # reap anything the worker left behind
     return WorkerRun(out_path.read_text(errors="replace"), proc.returncode, timed_out)
+
+
+if __name__ == "__main__":  # python -m flare.sandbox: print what this host actually enforces
+    import json
+    print(json.dumps(status(), sort_keys=True))

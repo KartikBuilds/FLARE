@@ -47,12 +47,15 @@ def test_worker_failures_are_labelled(monkeypatch, private_tmp, script, timeout,
 
 
 def test_memory_exhaustion_is_a_failure_not_a_result(private_tmp):
-    """Only meaningful where the host enforces the limit. The probe decides; if it does not, the test says so
-    instead of passing on a platform that never limited memory."""
+    """16 MB is below the address space the interpreter needs on every supported Python (measured: 3.11 and
+    3.13 both fail to start at 32 MB), so the worker cannot run and the scan must be a labelled failure.
+    A smaller limit does not prove much on its own; a larger one (64 MB) lets Python 3.11 finish a
+    scan, so it must not be used as the 'too small' case. The probe skips this test on hosts that do not
+    enforce the limit."""
     from flare import sandbox
     if not sandbox.memory_limit_enforced():
         pytest.skip("memory limit not enforced on this host (see sandbox.status()['memory_limit'])")
-    assert_not_a_success(run_scan(FIX / "locked_ether.sol", memory_mb=64), "ANALYZER_FAILED")
+    assert_not_a_success(run_scan(FIX / "locked_ether.sol", memory_mb=16), "ANALYZER_FAILED")
 
 
 # ---- cleanup on every path ---------------------------------------------------------------
