@@ -66,7 +66,8 @@ export function ScanPage() {
       <h1 className="display">Can funds get stuck in this contract?</h1>
       <p className="lede">
         Paste one Solidity file or upload it. FLARE compiles it, runs Slither with its fund-lock detectors in a
-        sandbox on this machine, and shows where ETH or tokens could become permanently unreachable.
+        sandbox on this machine, and shows where ETH could become permanently unreachable and where token
+        transfers can fail silently. It checks five patterns; it is not an audit.
       </p>
       <form onSubmit={onSubmit} noValidate aria-describedby={problem ? "input-problem" : undefined}>
         <div className="field-row">

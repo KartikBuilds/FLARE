@@ -16,6 +16,9 @@ describe("source safety rules", () => {
   it("never stores data in browser storage", () => {
     for (const [p, text] of src) expect(text, p).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
   });
+  it("never claims tokens are checked for being locked (only ETH is)", () => {
+    for (const [p, text] of src) expect(text, p).not.toMatch(/ETH or tokens could become/);
+  });
   it("has no hard-coded benchmark numbers or sample findings", () => {
     for (const [p, text] of src) expect(text, p).not.toMatch(/FL-(MR|TL|WF|LD|ST)-\d{3}|recall\s*[:=]\s*0?\.\d/);
   });
