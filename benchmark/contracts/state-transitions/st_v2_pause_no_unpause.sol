@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+// VULNERABLE: pause() sets paused; withdrawals need !paused; there is no unpause.
+contract PauseOnly {
+    bool public paused;
+    address public owner;
+    mapping(address => uint256) public balances;
+    constructor() { owner = msg.sender; }
+    function deposit() external payable { require(!paused); balances[msg.sender] += msg.value; }
+    function withdraw() external {
+        require(!paused);
+        uint256 a = balances[msg.sender];
+        balances[msg.sender] = 0;
+        (bool ok, ) = msg.sender.call{value: a}("");
+        require(ok);
+    }
+    function pause() external { require(msg.sender == owner); paused = true; }
+}
