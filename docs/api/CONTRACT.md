@@ -1,17 +1,37 @@
-# FLARE API contract (Phase 1)
+# FLARE API contract (Phase 4)
 
 Local-first. Bind to 127.0.0.1 only. Start: `uvicorn --factory flare.api:create_app --host 127.0.0.1 --port 8000`.
 
 ## Endpoints
 
-| Method | Path | Phase 1 behaviour |
+| Method | Path | Behaviour |
 |---|---|---|
 | GET | `/` | Name, version, endpoint list |
 | GET | `/health` | `{"status":"ok","version":...}` |
-| POST | `/scan` | Validates `{"name": "Contract.sol", "source": "..."}`. Invalid input gets an error code. Valid input gets `501 ANALYSIS_NOT_CONNECTED`. No result is returned until Phase 4. |
-| GET | `/results/{scan_id}` | `400`-class `INVALID_SCAN_ID` for a malformed ID; otherwise `404 SCAN_NOT_FOUND` until Phase 4 stores results |
+| POST | `/scan` | Body `{"name": "Contract.sol", "source": "..."}`. Validates, analyzes with the real compiler and Slither, stores the result (never the source) and returns it. |
+| GET | `/results/{scan_id}` | The stored result, identical to what `POST /scan` returned. |
+| GET | `/results/{scan_id}/report?format=md\|json` | Report generated from the stored result only. `md` is the default. |
 
-Not registered in Phase 1: `/benchmark`, `/recommendations`, report endpoints. Each returns 404 rather than sample data.
+Not registered: `/benchmark`, `/recommendations`. They return 404 rather than sample data.
+
+## Scan outcomes
+
+A scan is synchronous: when `POST /scan` returns, the scan is in its final state, so there are no intermediate statuses to poll. A scan interrupted by a server crash leaves nothing stored.
+
+| Situation | HTTP | Body |
+|---|---|---|
+| Input rejected before analysis (size, lines, name, encoding, empty, no pragma, imports) | 413 / 422 | Error envelope. Nothing is stored. |
+| Analysis finished | 200 | `status: "complete"`; `overall_level` is the highest classified severity, or `"None found"` |
+| Source did not compile | 200 | `status: "failed"`, `error.code: "COMPILE_FAILED"`, no findings, `overall_level: null` |
+| Compiler or analyzer could not run or crashed | 200 | `status: "failed"`, `error.code: "ANALYZER_FAILED"` (or `UNSUPPORTED_COMPILER` and similar), `overall_level: null` |
+| Analysis exceeded the time limit | 200 | `status: "incomplete"`, `error.code: "TIMEOUT"`, no findings, `overall_level: null` |
+| Too many scans running | 429 | `BUSY` error envelope. Nothing is stored. |
+
+A failed or incomplete scan is stored and retrievable. It never has findings or an overall level, so it cannot look like a clean result.
+
+## Result fields
+
+`scan_id`, `created_at`, `status`, `source_name`, `source_sha256`, `size_bytes`, `line_count`, `compiler`, `analyzers[]` (name, version, status, exit_code, duration_ms, command with the private path redacted), `findings[]` (rule_id, rule_version, category, secondary_category, severity, confidence, detector, analyzer, line_start, line_end, where, description, recommendation, evidence), `unclassified[]` (tool output matching no rule; never affects the level), `not_checked[]`, `error`, `overall_level`, `flare_version`, `disclaimer`. There is no numeric risk score (deferred).
 
 ## Errors
 
@@ -28,13 +48,27 @@ Every error uses one envelope, and the same `request_id` is in the `X-Request-ID
 | INVALID_FILE_NAME | 422 | Name has folders or is over 255 characters |
 | INVALID_SOURCE, EMPTY_SOURCE, NO_PRAGMA, UNRESOLVED_IMPORT | 422 | Source checks (shared with the CLI) |
 | VALIDATION_ERROR | 422 | Body does not match the contract; the input is not echoed |
-| INVALID_SCAN_ID | 422 | Scan ID is not a UUID |
+| INVALID_SCAN_ID, INVALID_FORMAT | 422 | Scan ID is not a UUID; report format not `md` or `json` |
 | SCAN_NOT_FOUND, NOT_FOUND | 404 | Unknown result or path |
-| ANALYSIS_NOT_CONNECTED | 501 | Valid source; analysis not wired yet (Phase 4) |
+| BUSY | 429 | The concurrent-scan limit is reached |
 | INTERNAL_ERROR | 500 | Unexpected failure; message is generic |
 
 Messages never contain submitted source.
 
 ## Configuration
 
-Environment variables, validated at startup: `FLARE_MAX_BYTES` (1 to 500000), `FLARE_MAX_LINES` (1 to 3000), `FLARE_SCAN_TIMEOUT_S` (1 to 300, default 30), `FLARE_LOG_LEVEL` (DEBUG, INFO, WARNING, ERROR). Invalid values stop startup and name the variable.
+Environment variables, validated at startup; an invalid value stops startup and names the variable.
+
+| Variable | Range | Default |
+|---|---|---|
+| `FLARE_MAX_BYTES` | 1 to 500000 | 500000 |
+| `FLARE_MAX_LINES` | 1 to 3000 | 3000 |
+| `FLARE_SCAN_TIMEOUT_S` | 1 to 300 | 30 |
+| `FLARE_MAX_MEMORY_MB` | 64 to 16384 | 2048 (Linux only) |
+| `FLARE_MAX_CONCURRENT_SCANS` | 1 to 8 | 2 |
+| `FLARE_DB_PATH` | a path | `~/.flare/flare.db` |
+| `FLARE_LOG_LEVEL` | DEBUG, INFO, WARNING, ERROR | INFO |
+
+## Storage
+
+SQLite, schema version 1 (`PRAGMA user_version`). Tables `scans`, `findings`, `unclassified_findings`. No column can hold source text. The directory is created with mode 0700 and the file with 0600. Stored: file name, SHA-256, size, line count, compiler, findings and run metadata.

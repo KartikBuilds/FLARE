@@ -12,7 +12,7 @@ from flare.errors import FlareError
 from flare.models import AnalyzerRun, Finding, ScanResult, UnclassifiedFinding
 from flare.rules import RULE_BY_DETECTOR
 from flare.sandbox import Limits, run_worker
-from flare.source import load_source
+from flare.source import SourceFile, load_source
 
 NOT_CHECKED = [
     "Contracts reached through imports or external addresses",
@@ -77,13 +77,22 @@ def worker_command(target: Path, solc_path: Path) -> list[str]:
 
 def run_scan(path: Path, timeout_s: float = 30.0, memory_mb: int | None = DEFAULT_MEMORY_MB) -> ScanResult:
     path = Path(path)
-    result = ScanResult(status="failed", source_name=path.name, source_sha256=None, size_bytes=None,
-                        line_count=None, compiler=None, analyzers=[], findings=[], error=None,
-                        not_checked=list(NOT_CHECKED))
     try:
         source = load_source(path)
-        result.source_sha256, result.size_bytes, result.line_count = (
-            source.sha256, source.size_bytes, source.line_count)
+    except FlareError as exc:
+        return ScanResult(status="failed", source_name=path.name, source_sha256=None, size_bytes=None,
+                          line_count=None, compiler=None, analyzers=[], findings=[],
+                          error={"code": exc.code, "message": exc.message}, not_checked=list(NOT_CHECKED))
+    return run_scan_source(source, timeout_s, memory_mb)
+
+
+def run_scan_source(source: SourceFile, timeout_s: float = 30.0,
+                    memory_mb: int | None = DEFAULT_MEMORY_MB) -> ScanResult:
+    """Analyze already-validated source. Used by the CLI path and the API."""
+    result = ScanResult(status="failed", source_name=source.name, source_sha256=source.sha256,
+                        size_bytes=source.size_bytes, line_count=source.line_count, compiler=None,
+                        analyzers=[], findings=[], error=None, not_checked=list(NOT_CHECKED))
+    try:
         version = resolve_solc_version(source.pragma, installable_versions())
         solc_path = ensure_solc(version)
         result.compiler = version

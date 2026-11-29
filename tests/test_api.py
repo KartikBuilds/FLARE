@@ -10,8 +10,8 @@ VALID = "pragma solidity ^0.8.20;\ncontract Vault { uint256 public x; }\n"
 
 
 @pytest.fixture
-def client():
-    return TestClient(create_app(load_settings({})))
+def client(tmp_path):
+    return TestClient(create_app(load_settings({"FLARE_DB_PATH": str(tmp_path / "flare.db")})))
 
 
 def _assert_envelope(resp, code):
@@ -36,10 +36,8 @@ def test_root_lists_documented_endpoints(client):
     assert resp.json()["name"] == "FLARE"
 
 
-def test_valid_source_is_accepted_but_analysis_not_yet_connected(client):
-    resp = client.post("/scan", json={"name": "Vault.sol", "source": VALID})
-    assert resp.status_code == 501
-    _assert_envelope(resp, "ANALYSIS_NOT_CONNECTED")
+# Phase 1 asserted 501 ANALYSIS_NOT_CONNECTED for valid source. Superseded in Phase 4, when analysis was
+# connected by design (docs/api/CONTRACT.md); the replacement behavior is tested in tests/test_api_scan.py.
 
 
 @pytest.mark.parametrize(

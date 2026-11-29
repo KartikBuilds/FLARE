@@ -11,8 +11,8 @@ MARKER = "SOURCE_MARKER_c81d"
 
 
 @pytest.fixture
-def client():
-    return TestClient(create_app(load_settings({})))
+def client(tmp_path):
+    return TestClient(create_app(load_settings({"FLARE_DB_PATH": str(tmp_path / "f.db")})))
 
 
 def _all_log_text(caplog):
@@ -42,14 +42,15 @@ def test_requests_are_logged_with_request_id_and_status(client, caplog):
     assert rec.path == "/health"
 
 
-def test_unexpected_error_is_generic_and_logged_with_request_id(monkeypatch, caplog):
+def test_unexpected_error_is_generic_and_logged_with_request_id(monkeypatch, caplog, tmp_path):
     from flare import source as source_mod
 
     def boom(*a, **k):
         raise RuntimeError(f"internal detail {MARKER}")
 
-    monkeypatch.setattr(api, "validate_text", boom)
-    client = TestClient(create_app(load_settings({})), raise_server_exceptions=False)
+    from flare import service
+    monkeypatch.setattr(service, "validate_text", boom)   # validation moved into the service in Phase 4
+    client = TestClient(create_app(load_settings({"FLARE_DB_PATH": str(tmp_path / "f.db")})), raise_server_exceptions=False)
     caplog.set_level(logging.DEBUG)
     resp = client.post("/scan", json={"name": "A.sol", "source": "pragma solidity ^0.8.0;"})
     assert resp.status_code == 500

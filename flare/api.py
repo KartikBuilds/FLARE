@@ -1,8 +1,9 @@
-"""HTTP API for FLARE (README §10.2–10.4). Phase 1: contract, validation, errors, logs.
+"""HTTP API for FLARE (README §10.2–10.4).
 
-Phase 1 does not run analysis. A valid source is accepted and answered with
-ANALYSIS_NOT_CONNECTED, and an unknown scan returns SCAN_NOT_FOUND. No endpoint
-returns sample or invented findings.
+POST /scan validates, runs the real analyzer, stores the result (never the source) and returns it.
+Input problems get an error envelope and are not stored. Every analyzed scan, including failed and
+incomplete ones, is stored and returned with HTTP 200 and an explicit `status`. No endpoint returns
+sample or invented findings.
 """
 
 import logging
@@ -11,21 +12,22 @@ import uuid
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from flare import __version__
 from flare.config import Settings, load_settings
 from flare.errors import FlareError
-from flare.source import validate_text
+from flare.report import to_json, to_markdown
+from flare.service import ScanService
 
 log = logging.getLogger("flare.api")
 
 _STATUS = {
     "FILE_TOO_LARGE": 413,
     "TOO_MANY_LINES": 413,
-    "ANALYSIS_NOT_CONNECTED": 501,
+    "BUSY": 429,
     "SCAN_NOT_FOUND": 404,
 }
 _MAX_NAME_LENGTH = 255
@@ -69,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logging.getLogger("flare").setLevel(settings.log_level)
     body_limit = settings.max_bytes * 2 + 4096
     app = FastAPI(title="FLARE API", version=__version__, redoc_url=None)
+    scans = ScanService(settings)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
@@ -114,31 +117,43 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/")
     async def root():
-        return {"name": "FLARE", "version": __version__, "docs": "/docs", "endpoints": ["/health", "/scan", "/results/{scan_id}"]}
+        return {"name": "FLARE", "version": __version__, "docs": "/docs", "endpoints": ["/health", "/scan", "/results/{scan_id}", "/results/{scan_id}/report"]}
 
     @app.get("/health")
     async def health():
         return {"status": "ok", "version": __version__}
 
     @app.post("/scan")
-    async def scan(payload: ScanRequest):
+    def scan(payload: ScanRequest):
+        # A plain `def`: FastAPI runs it in a worker thread, so a scan never blocks the event loop.
         _check_name(payload.name)
         try:
             raw = payload.source.encode("utf-8")
         except UnicodeEncodeError:
             raise FlareError("INVALID_SOURCE", "The source is not valid UTF-8 text.") from None
-        validate_text(payload.name, raw, max_bytes=settings.max_bytes, max_lines=settings.max_lines)
-        raise FlareError(
-            "ANALYSIS_NOT_CONNECTED",
-            "The source is valid, but analysis is not connected to the API yet (Phase 4).",
-        )
+        return scans.scan(payload.name, raw)
 
-    @app.get("/results/{scan_id}")
-    async def results(scan_id: str):
+    def _stored(scan_id: str) -> dict:
         try:
             uuid.UUID(scan_id)
         except ValueError:
             raise FlareError("INVALID_SCAN_ID", "The scan ID is not valid.") from None
-        raise FlareError("SCAN_NOT_FOUND", "No stored result exists for this scan ID.")
+        result = scans.get(scan_id)
+        if result is None:
+            raise FlareError("SCAN_NOT_FOUND", "No stored result exists for this scan ID.")
+        return result
+
+    @app.get("/results/{scan_id}")
+    def results(scan_id: str):
+        return _stored(scan_id)
+
+    @app.get("/results/{scan_id}/report")
+    def report(scan_id: str, format: str = "md"):
+        result = _stored(scan_id)
+        if format == "md":
+            return PlainTextResponse(to_markdown(result), media_type="text/markdown; charset=utf-8")
+        if format == "json":
+            return PlainTextResponse(to_json(result), media_type="application/json")
+        raise FlareError("INVALID_FORMAT", "The report format must be md or json.")
 
     return app
