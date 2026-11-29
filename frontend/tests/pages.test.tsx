@@ -118,6 +118,13 @@ describe("result page", () => {
     expect(screen.getByTestId("verdict")).toHaveTextContent("None found");
   });
 
+  it("a complete scan without a level never shows 'None found'", async () => {
+    // Phase 5 gate M-4: only an explicit level from the server is shown.
+    show({ overall_level: null });
+    expect(await screen.findByTestId("verdict")).toHaveTextContent("Level not reported");
+    expect(screen.getByTestId("verdict")).not.toHaveTextContent("None found");
+  });
+
   it.each([
     ["failed", "COMPILE_FAILED", "did not compile"],
     ["failed", "ANALYZER_FAILED", "could not run"],

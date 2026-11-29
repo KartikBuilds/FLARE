@@ -43,6 +43,8 @@ _SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Frame-Options": "DENY",
     "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
 }
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
@@ -55,6 +57,7 @@ _STATUS = {
     "SANDBOX_UNAVAILABLE": 503,
     "SCAN_NOT_FOUND": 404,
     "BENCHMARK_UNAVAILABLE": 404,
+    "BENCHMARK_INVALID": 500,
     "UI_NOT_BUILT": 404,
 }
 _MAX_NAME_LENGTH = 255
@@ -144,17 +147,39 @@ def _secure(response, path: str = ""):
     return response
 
 
+_CATEGORY_FIELDS = {"vulnerable_contracts": int, "controls": int, "true_positive": list, "false_negative": list,
+                    "false_positive_on_controls": list}
+
+
+def _valid_metrics(data) -> bool:
+    """The shape the Benchmark page reads; anything else is treated as damaged."""
+    if not isinstance(data, dict) or not isinstance(data.get("metrics"), dict) or not data["metrics"]:
+        return False
+    for m in data["metrics"].values():
+        if not isinstance(m, dict) or any(not isinstance(m.get(k), t) for k, t in _CATEGORY_FIELDS.items()):
+            return False
+        if m.get("recall_95ci_wilson") is not None and not isinstance(m["recall_95ci_wilson"], list):
+            return False
+        if any(m.get(k) is not None and not isinstance(m.get(k), (int, float))
+               for k in ("recall", "precision", "false_alarm_rate_on_controls")):
+            return False
+    return True
+
+
 def _benchmark_runs() -> list[dict]:
     """Every benchmark run whose metrics.json the pipeline generated. Nothing is computed here."""
     runs = []
     if not BENCHMARK_RESULTS.is_dir():
         return runs
     for metrics in sorted(BENCHMARK_RESULTS.glob("*/metrics.json")):
+        label = metrics.parent.name
         try:
             data = json.loads(metrics.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            continue
-        label = metrics.parent.name
+            data = None
+        if not _valid_metrics(data):
+            raise FlareError("BENCHMARK_INVALID", f"The benchmark results for run {label} are damaged. "
+                             "Restore them from the repository or re-run the benchmark.")
         runs.append({"label": label, "blind": label.startswith("blind-"), "metrics": data})
     return runs
 
@@ -290,6 +315,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not index.is_file():
             raise FlareError("UI_NOT_BUILT", "The web interface is not built. Run `npm ci && npm run build` in frontend/.")
         if path:
+            if "\x00" in path:
+                raise StarletteHTTPException(status_code=404)
             target = (root / path).resolve()
             if target.is_relative_to(root) and target.is_file():
                 return FileResponse(target)

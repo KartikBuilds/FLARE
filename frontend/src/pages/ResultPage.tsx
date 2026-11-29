@@ -51,7 +51,7 @@ function Result({ r }: { r: ScanRecord }) {
           {analysed ? (
             <>
               <span className="verdict-label">Overall level</span>
-              <SeverityChip level={r.overall_level ?? "None found"} />
+              <SeverityChip level={r.overall_level ?? "Level not reported"} />
             </>
           ) : (
             <span className="chip chip-failed">{r.status === "incomplete" ? "Incomplete" : "Failed"}: no result</span>

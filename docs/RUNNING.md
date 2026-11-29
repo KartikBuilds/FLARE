@@ -10,7 +10,7 @@ git clone https://github.com/KartikBuilds/FLARE.git && cd FLARE
 git checkout main   # after the owner merges the release; until then: git checkout phase-6-release
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
-python -m flare.compiler install   # the pinned Solidity compilers; scans never download them
+python -m flare.compiler install   # the pinned Solidity compilers, kept inside .venv; scans never download them
 
 # Command line (exit 0 none found, 1 findings, 2 failed/usage/config/internal error, 3 refused by strict mode)
 flare scan path/to/Contract.sol

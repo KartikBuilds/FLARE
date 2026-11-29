@@ -48,7 +48,7 @@ function Run({ run }: { run: BenchmarkRun }) {
           </ul>
         </div>
       )}
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={`Metrics for run ${run.label}`}>
         <table className="table">
           <thead>
             <tr>
