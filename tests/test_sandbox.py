@@ -78,10 +78,10 @@ def test_file_size_limit_stops_large_writes(tmp_path):
     assert "written" not in r.stdout and r.returncode != 0
 
 
-@LIN
 def test_network_is_unreachable_from_the_worker(tmp_path):
+    """Runs on Linux (network namespace) and macOS (sandbox-exec); skips only where the probe says not enforced."""
     if not sandbox.network_isolation_available():
-        pytest.skip("network namespaces not available here; status reports it as not enforced")
+        pytest.skip("network isolation not available on this host; status reports it as not enforced")
     server = socket.socket(); server.bind(("127.0.0.1", 0)); server.listen(1)
     port = server.getsockname()[1]
     code = (f"import socket;s=socket.socket();s.settimeout(3)\n"
@@ -113,6 +113,27 @@ def test_profile_denies_network_and_writes_outside_work_dir(tmp_path):
 @pytest.mark.skipif(sys.platform != "darwin", reason="sandbox-exec exists only on macOS")
 def test_macos_profile_blocks_writes_outside_work_directory(tmp_path):
     assert sandbox.darwin_write_restriction_enforced(), "probe must confirm the write restriction on macOS"
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="sandbox-exec exists only on macOS")
+def test_macos_worker_cannot_write_outside_its_work_directory_but_can_inside(tmp_path):
+    """Behavioural, through run_worker (not the probe): the real worker path applies the profile."""
+    if not sandbox.darwin_write_restriction_enforced():
+        pytest.skip("write restriction not enforced on this host; status reports it")
+    outside = Path(os.path.realpath(sandbox.tempfile.gettempdir())) / f"flare-outside-{os.getpid()}-{time.time_ns()}"
+    code = (f"import os\n"
+            f"open('inside.txt','w').write('x'); print('inside-ok')\n"
+            f"try:\n open({str(outside)!r},'w').write('x'); print('outside-written')\n"
+            f"except OSError:\n print('outside-blocked')")
+    try:
+        out = run(code, tmp_path).stdout
+        assert "inside-ok" in out and "outside-blocked" in out and not outside.exists()
+        # control: outside the sandbox the same path IS writable, so the test can fail
+        import subprocess
+        subprocess.run([PY, "-c", f"open({str(outside)!r},'w').write('x')"], check=True, cwd=tmp_path)
+        assert outside.exists()
+    finally:
+        outside.unlink(missing_ok=True)
 
 
 def test_status_flags_match_their_probes():

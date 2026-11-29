@@ -17,10 +17,20 @@ jobs:
         run: python -m flare.compiler install
       - name: Verify pinned compilers are present
         run: python -m pytest -q tests/test_compiler_policy.py::test_every_pinned_compiler_is_installed
-      - name: Record sandbox controls enforced on this runner
+      - name: Record sandbox controls on the unmodified runner
         run: |
           python -m flare.sandbox
           python -m flare.sandbox --explain
+      - name: Allow unprivileged user namespaces on this throwaway runner
+        # Diagnosed in network-isolation-diagnosis: ubuntu-latest sets
+        # kernel.apparmor_restrict_unprivileged_userns=1, which blocks `unshare -rn`. That is runner
+        # configuration, not FLARE. Relaxing it here lets the real network-isolation test run; the
+        # unmodified state is recorded in the step above.
+        run: |
+          if sysctl -n kernel.apparmor_restrict_unprivileged_userns >/dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          python -m flare.sandbox
       - name: Test
         env:
           FLARE_ALLOW_COMPILER_DOWNLOAD: "0"
