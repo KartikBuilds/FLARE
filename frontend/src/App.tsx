@@ -19,8 +19,14 @@ const NAV: { href: string; label: string; page: Route["page"] }[] = [
 export function App() {
   const route = useRoute();
   const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
   useEffect(() => {
-    // Move focus to the new page so keyboard and screen-reader users land on it.
+    // After navigation, move focus to the new page so keyboard and screen-reader users land on it.
+    // Not on first load, so the skip link stays the first thing Tab reaches.
+    if (first.current) {
+      first.current = false;
+      return;
+    }
     main.current?.focus();
     window.scrollTo(0, 0);
   }, [route]);

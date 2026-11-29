@@ -12,5 +12,6 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.tsx", "tests/**/*.test.ts"],
+    exclude: ["e2e/**", "node_modules/**"],
   },
 });
