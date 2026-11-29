@@ -84,9 +84,44 @@ Dependency review: `pip-audit` found 14 advisories in starlette 0.41.3 (via fast
 
 Phase 3 status: **passed on Linux; passed with documented gaps on macOS.** Rate limiting by client is not implemented (local-first, single user); concurrency is capped instead.
 
-## Phase 4: not started at the time of this section.
+## Phase 4: Complete backend integration
+Implemented: `flare/store.py` (SQLite, schema v1, no column for source), `flare/service.py` (validate → concurrency slot → real analysis → store → return stored result), `flare/report.py` (Markdown and JSON from the stored result only, with Markdown escaping), `POST /scan`, `GET /results/{id}`, `GET /results/{id}/report`, documented outcomes in `docs/api/CONTRACT.md`, run instructions in `docs/RUNNING.md`.
+
+Evidence:
+- Real contract through the API: `tests/test_api_scan.py` submits `locked_ether.sol`, gets rule `FL-MR-001` v1 with evidence, recommendation, lines and analyzer run metadata; `GET /results/{id}` equals the POST body byte for byte as JSON; the Markdown report names the same rule and lines; the JSON report equals the stored result.
+- Custom detector through the API (`wf_v1_lottery` gives `FL-WF-001`); clean contract gives `None found` with the disclaimer.
+- Compile failure, timeout (`incomplete`), busy (429), rejected input (not stored), restart persistence: each tested.
+- Source privacy: a canary placed in a comment and a string literal is absent from the HTTP responses, the Markdown report, captured logs, stderr, and the raw bytes of the SQLite file, for a complete scan, a failed compile and a rejected input.
+- Live server over real HTTP (uvicorn, 127.0.0.1): `/health` 200, `POST /scan` returned `complete`/`High`/`FL-MR-001`, the Markdown report rendered, the server log held only request lines.
+- Clean environment: fresh `git clone` of the branch, fresh venv with pinned dependencies, real solc 0.4.26, 0.5.17, 0.8.24, 0.8.39 (x86-64 binaries under qemu on this arm64 VM): **208 passed, 0 failed**, working tree unchanged afterwards. (A first run failed 2 tests only because freshly downloaded compilers had not yet been wrapped for emulation; they passed after wrapping.)
+
+| Phase 4 exit criterion | Status |
+|---|---|
+| A real contract can be submitted through the API and produces a traceable result | Met |
+| Stored results retrievable and match the completed scan | Met |
+| Invalid, failed, timed-out, partial scans have documented API behavior | Met (CONTRACT.md, tests) |
+| Report generation works | Met: Markdown and JSON. PDF is out of scope |
+| API and integration tests pass from a clean environment | Met on arm64 Linux under emulation. **Not yet run on native x86-64 or macOS** |
+| No sample findings returned by the production scan path | Met: a test scans production code for sample/mock markers; results come only from the real worker |
+| Backend acceptance evidence recorded | This section |
+
+Phase 4 status: **passed** for the backend as described, with the platform caveats above. Scan statuses are terminal when the response returns (synchronous design); there is no pending/running state.
+
+## Test ledger: changes to existing tests (all deliberate)
+- `tests/test_api.py`: the Phase 1 test expecting `501 ANALYSIS_NOT_CONNECTED` was removed; Phase 4 replaces that behavior by design. The `client` fixture now uses a temporary database path.
+- `tests/test_privacy_logging.py`, `tests/test_api_filename.py`: use a temporary database; the unexpected-error test patches `flare.service.validate_text` because validation moved into the service. Same assertions.
+- `tests/test_models.py`: expected `analyzers` dict gained `exit_code`, `duration_ms`, `command`.
+- `tests/test_rules.py`: `test_every_category_has_a_rule` re-enabled once all five categories had rules.
+
+## Totals
+- Full suite: **208 passed, 0 failed** in the working clone and in the clean clone.
+- Phase 5 and Phase 6 were not started.
+
+## Is the backend ready for Phase 5?
+Yes for the API contract in `docs/api/CONTRACT.md`. Open items that do not block it: no risk score (deferred), four fund-access classification source, native x86-64/macOS verification, benchmark is small and synthetic.
 
 ## What I need from you (non-blocking so far)
+0. Approve a risk-score formula when ready; until then the UI should show severity only.
 1. The source of the four fund-access classifications (not found in any accessible document).
 2. Approval to push the branch to GitHub so CI can run on x86-64 (not pushed).
 3. Percent Finance primary category (Library Dependencies vs State Transitions).

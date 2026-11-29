@@ -1,7 +1,5 @@
 # Known limitations (as of Phase 2)
 
-- **Analysis is not connected to the API.** `POST /scan` only validates. Results come in Phase 4.
-- **No results are stored.** `GET /results/{id}` always returns 404 until Phase 4.
 - **Analyzer tests run under emulation on this arm64 VM** (real x86-64 solc via qemu). CI on native x86-64 has not been run because the branch was not pushed.
 - **No numeric risk score.** Deferred until the formula is approved; only the highest severity is reported.
 - **Benchmark is small and synthetic**: 3 vulnerable and 3 safe contracts per category written by the project. Results show the detectors match their written patterns, not real-world recall or precision.
@@ -17,3 +15,7 @@
 - **A memory-limited compiler that starts and is killed mid-run may be reported as `COMPILE_FAILED`** with the generic message. The case where the compiler cannot start at all is reported as `ANALYZER_FAILED`.
 - **No per-client rate limiting.** Concurrent scans are capped (default 2) and extra requests are rejected with `BUSY`.
 - **starlette is not pinned directly**; it is installed through fastapi.
+- **Compiler download at scan time.** If a contract needs a Solidity version that is not installed, the API process downloads it (network access in the parent process, not the worker). Offline, such a scan fails with a clear error.
+- **Scans are synchronous.** A request waits for the analysis (up to the timeout). There is no queue or progress endpoint.
+- **Stored metadata includes the source SHA-256 and file name.** They identify a file without containing it.
+- **No PDF reports.** Markdown and JSON only.
