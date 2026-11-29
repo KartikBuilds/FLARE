@@ -1,8 +1,9 @@
 """Second-labeller package for the frozen benchmark corpus (independent labelling, RO2/RO3).
 
   python research/annotation/package.py build OUT_DIR
-      Writes a blinded package for the second labeller: contracts renamed C01..C33 in a shuffled
-      order with every comment removed (the corpus comments state the intended label), the
+      Writes a blinded package for the second labeller: files renamed C01..C33 in a shuffled order,
+      every comment removed (the corpus comments state the intended label) and every contract,
+      library and interface renamed Unit1, Unit2, ... (the original names hint at the label), the
       labelling instructions, and an empty labels.csv. The answer key (which C-number is which
       corpus entry, and the first labeller's labels) is written to OUT_DIR/../coordinator-key.json,
       outside the package, and must not be shared with the labeller.
@@ -52,6 +53,19 @@ def strip_comments(source: str) -> str:
     return "\n".join(line.rstrip() for line in text.splitlines()).strip() + "\n"
 
 
+_DECL = re.compile(r"\b(?:contract|library|interface)\s+([A-Za-z_$][\w$]*)")
+
+
+def neutral_names(source: str) -> str:
+    """Rename every declared contract, library and interface to Unit1, Unit2, ... (in order of
+    declaration). Contract names in the corpus hint at the label; function and variable names are kept
+    because they are part of the code a reviewer has to read."""
+    names = list(dict.fromkeys(_DECL.findall(source)))
+    for n, name in enumerate(names, 1):
+        source = re.sub(rf"(?<![\w$]){re.escape(name)}(?![\w$])", f"Unit{n}", source)
+    return source
+
+
 def build(out: Path) -> Path:
     verify_frozen(BENCH)
     entries = load_manifest(BENCH)
@@ -63,7 +77,7 @@ def build(out: Path) -> Path:
     for n, idx in enumerate(order, 1):
         e = entries[idx]
         cid = f"C{n:02d}"
-        text = strip_comments((BENCH / e["path"]).read_text(encoding="utf-8"))
+        text = neutral_names(strip_comments((BENCH / e["path"]).read_text(encoding="utf-8")))
         (out / "contracts" / f"{cid}.sol").write_text(text, encoding="utf-8")
         key["items"][cid] = {"id": e["id"], "label": e["label"], "category": e.get("category") or e.get("safe_for"),
                              "safe_for": e.get("safe_for")}

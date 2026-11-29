@@ -5,7 +5,8 @@ results or anyone else's labels until you have returned `labels.csv`.
 
 ## What you receive
 
-- `contracts/C01.sol` … `C33.sol`: 33 short Solidity contracts. Comments were removed.
+- `contracts/C01.sol` … `C33.sol`: 33 short Solidity contracts. Comments were removed and contracts
+  were renamed `Unit1`, `Unit2`, … so names do not hint at an answer. Judge from the code.
 - `labels.csv`: one row per contract for your answers.
 
 ## The question

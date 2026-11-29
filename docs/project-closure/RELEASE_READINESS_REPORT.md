@@ -9,9 +9,9 @@ GitHub-hosted CI).
 |---|---|---|---|
 | 1 | PRs #1–#3 merged in order, green CI before and after each merge | `PR_MERGE_TRACKER.md` | COMPLETE |
 | 2 | Different-model independent review of every merged change | Gate files (Sonnet) incl. `release-closure-gate.md` | COMPLETE when PR #4's gate says PASS |
-| 3 | Full test suites pass | Local 2026-11-30 on `release-closure`: pytest 304 passed / 2 skipped (macOS-only); Vitest 43; Playwright 13; build OK. CI on PR #4 and on `main` after merge (below) | COMPLETE |
+| 3 | Full test suites pass | Local 2026-11-30 on `release-closure`: pytest passed with 2 macOS-only skips; Vitest; Playwright; build OK. CI on PR #4 and on `main` after merge recorded below | COMPLETE when the post-merge `main` run below is green |
 | 4 | Dependency audits clean | `npm audit` 0; `pip-audit` no known vulnerabilities; both in CI | COMPLETE |
-| 5 | Clean-setup installation | CI `release-check` (fresh ubuntu-22.04, follows `docs/RUNNING.md`, full suite, un-activated `flare scan`, live API workflow, UI, benchmark, perf) | COMPLETE |
+| 5 | Clean-setup installation | CI `release-check` (fresh ubuntu-22.04, follows `docs/RUNNING.md`, full suite, un-activated `flare scan`, live API workflow, UI, benchmark, perf) | COMPLETE when the post-merge `main` run below is green |
 | 6 | Version metadata consistent | `pyproject.toml` 1.0.0, `flare.__version__` 1.0.0, installed metadata 1.0.0, `/health` 1.0.0, `frontend/package.json` 1.0.0, CHANGELOG 1.0.0 | COMPLETE |
 | 7 | Security controls intact | Strict sandbox fail-closed tests; CSP and headers; Host check (R-12); no source in storage, logs, responses, reports | COMPLETE |
 | 8 | Privacy statements match behaviour | `frontend/e2e/privacy.spec.ts`; `test_source_never_reaches_database_logs_or_responses` | COMPLETE |

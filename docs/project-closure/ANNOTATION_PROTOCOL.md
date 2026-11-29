@@ -28,11 +28,16 @@ and RO3 (are the metrics measured against defensible ground truth?).
 python research/annotation/package.py build /path/to/outbox/flare-labelling
 ```
 
-This writes `flare-labelling/` (33 contracts renamed C01–C33 in a fixed shuffled order, all comments
-removed because the corpus comments state the intended label, `INSTRUCTIONS.md`, empty `labels.csv`)
+This writes `flare-labelling/` (33 files renamed C01–C33 in a fixed shuffled order; all comments
+removed because the corpus comments state the intended label; every contract, library and interface
+renamed `Unit1`, `Unit2`, … because names such as `BoundedLottery` or `PauseOnly` hint at it;
+`INSTRUCTIONS.md`; empty `labels.csv`)
 and `coordinator-key.json` **next to** the folder. Send only the folder. Keep the key.
-`tests/test_annotation_package.py` checks that no comment or label word reaches the package and that
-the key stays outside it.
+`tests/test_annotation_package.py` checks that no comment, label word or original contract name reaches
+the package and that the key stays outside it; every package file was checked to still compile and
+analyse. **Known limit of the blinding:** function and variable names (for example `withdraw`,
+`unpause`, `rescue`) are kept, because they are code the labeller must read; a reviewer can still infer
+intent from them, as they would in a real audit.
 
 ## Labelling (second labeller)
 

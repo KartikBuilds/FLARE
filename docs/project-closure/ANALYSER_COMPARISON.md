@@ -13,7 +13,7 @@ tools that could be executed. Every number in part B is produced by
 | **Mythril** 0.24.8 (Consensys) | Symbolic execution of EVM bytecode | Solidity or bytecode | No module for locked ether; closest are Ether Thief (SWC-105, *unprotected* withdrawal) and Suicide (SWC-106) [2] | Installed from PyPI here |
 | **Securify 2.0** (ETH Zurich / ChainSecurity) | Context-sensitive static analysis written in Datalog (Soufflé) | Solidity ≥ 0.5.8 | `LockedEther` pattern (Medium), mapped to Slither `locked-ether` in its own table [3] | Not run (needs Soufflé, old solc; repository shows no releases) |
 | **SmartCheck** (Tikhomirov et al., WETSEB 2018) | XPath patterns over an XML intermediate representation of Solidity | Solidity source | "Locked money": "contracts that contain a payable function but contain neither of the withdraw-enabling functions" [4] | Research tool; not run |
-| **MAIAN** (Nikolić et al., ACSAC 2018) | Symbolic analysis of trace properties on bytecode | Bytecode | Finds "greedy" contracts that "lock funds indefinitely"; flagged 34,200 (2,365 distinct) of ~1M contracts [5] | Research tool; not run |
+| **MAIAN** (Nikolić et al., ACSAC 2018) | Symbolic analysis of trace properties on bytecode | Bytecode | Finds "greedy" contracts that "lock funds indefinitely" (one of three properties, with prodigal and suicidal); across all three properties it flagged 34,200 (2,365 distinct) of ~1M contracts [5] | Research tool; not run |
 | **Aderyn** (Cyfrin) | Rust static analyser on the Solidity AST | Solidity project | `contract-locks-ether` (High): "Contract locks Ether without a withdraw function" [6] | **Retired**: on 2026-11-29 the official installer printed "Aderyn has been retired and is no longer maintained. Official CLI installation and update downloads have been withdrawn" (CI run 46299450423) |
 
 **Finding from part A (verified from the sources above):** every tool that addresses locked funds does so
@@ -28,7 +28,7 @@ fund-lock.
 clean; frozen, hash-checked). **Commands:** FLARE and stock Slither from `benchmark/results/blind-1/raw/`
 (Slither 0.11.6). Mythril: `research/tool-comparison/run_mythril.py` with Mythril v0.24.8,
 `--execution-timeout 120`, each contract compiled with the same pinned solc FLARE used. Raw output:
-`research/tool-comparison/results/mythril-1/raw/`. All 33 Mythril runs completed (`success: true`).
+`research/tool-comparison/results/mythril-1/raw/`. All 33 Mythril runs returned `success: true`. Two (`ld_s1_vault_with_exit`, 122.9 s, and `wf_v3_refunds`, 124.0 s, in `run.json`) reached the 120 s execution timeout, so their exploration may be partial.
 
 **How other tools were scored.** Mythril and plain Slither have no fund-lock categories. A contract
 counts as detected for a category if the tool reported something that maps to that category's pattern:

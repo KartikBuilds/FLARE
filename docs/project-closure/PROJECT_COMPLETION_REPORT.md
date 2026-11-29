@@ -24,7 +24,7 @@ marked complete: personal signature (A), hands-on UAT (D), research authorship (
 | Phase 4 Backend integration | COMPLETE | PR #1 |
 | Phase 5 Frontend | COMPLETE | PR #2; gate PASS (Sonnet) |
 | Phase 6 Verification and release | COMPLETE WITH ACCEPTED LIMITATIONS | PR #3; QA and research gates PASS (Sonnet) |
-| Release closure (palette, R-12, review minors, research deliverables) | COMPLETE | PR #4; closure gate `docs/reviews/release-closure-gate.md` |
+| Release closure (palette, R-12, review minors, research deliverables) | COMPLETE once PR #4 merges with a PASS gate (round 1 FAIL, fixed; see `release-closure-remediation.md`) | PR #4; `docs/reviews/release-closure-gate.md` |
 | PR merges #1–#3 | COMPLETE | `PR_MERGE_TRACKER.md` |
 | Risk acceptance | Owner authorisation recorded (6.1); personal signature READY FOR OWNER APPROVAL | `RISK_ACCEPTANCE.md` §6 |
 | Technical acceptance | COMPLETE | `UAT_COMPLETION_REPORT.md` |

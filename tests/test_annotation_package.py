@@ -38,6 +38,17 @@ def test_package_is_blind_and_the_key_stays_outside(tmp_path):
         assert "//" not in text.replace("http://", "").replace("https://", "") and "/*" not in text
         for word in ("SAFE", "VULNERABLE", "CLEAN", "safe:", "vulnerable:"):
             assert word not in text, (f.name, word)
+    # Contract, library and interface names are replaced: several originals hint at the label
+    # (closure gate I-1: BoundedLottery, RescueEscrow, PauseOnly ...).
+    import re
+    originals = set()
+    for e in pkg.load_manifest(pkg.BENCH):
+        originals |= set(re.findall(r"\b(?:contract|library|interface)\s+([A-Za-z_$][\w$]*)", pkg.strip_comments((pkg.BENCH / e["path"]).read_text())))
+    assert originals
+    for f in files:
+        text = f.read_text()
+        for name in originals:
+            assert not re.search(rf"\b{re.escape(name)}\b", text), (f.name, name)
     key = json.loads(key_path.read_text())["items"]
     assert len(key) == 33 and all(v["label"] in pkg.LABELS for v in key.values())
     assert (out / "INSTRUCTIONS.md").exists()

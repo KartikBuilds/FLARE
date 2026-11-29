@@ -9,6 +9,7 @@ sample or invented findings.
 import json
 import logging
 import mimetypes
+import re
 import time
 import uuid
 from pathlib import Path
@@ -36,6 +37,7 @@ WEB_DIST = Path(__file__).resolve().parent / "web" / "dist"
 # cannot read results through the user's browser.
 DEFAULT_ALLOWED_HOSTS = ("127.0.0.1", "localhost", "[::1]")
 ALLOWED_HOSTS = DEFAULT_ALLOWED_HOSTS
+_HOST = re.compile(r"(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d{1,5})?")
 CATEGORIES = ["Library Dependencies", "Withdrawal Failures", "Missing Recovery", "State Transitions", "Transfer Logic"]
 # Scripts only from this origin; styles from this origin (React sets no inline styles we rely on).
 _CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -209,9 +211,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request_id = uuid.uuid4().hex
         request.state.request_id = request_id
         started = time.perf_counter()
-        host = request.headers.get("host", "").lower()
-        hostname = host.rsplit(":", 1)[0] if not host.endswith("]") else host
-        if hostname not in allowed_hosts:
+        match = _HOST.fullmatch(request.headers.get("host", "").lower())
+        if not match or match.group(1) not in allowed_hosts:
             _log_request(request, request_id, 400, started)
             return _secure(_envelope(400, "INVALID_HOST", "This server answers only on 127.0.0.1 or localhost.", request_id))
         if request.method == "POST":
