@@ -1,0 +1,172 @@
+{
+  "contracts": {
+    "clean_counter": {
+      "exit_code": 0,
+      "seconds": 4.9,
+      "solc": "0.8.24"
+    },
+    "clean_owned_vault": {
+      "exit_code": 1,
+      "seconds": 71.2,
+      "solc": "0.8.24"
+    },
+    "clean_simple_token": {
+      "exit_code": 0,
+      "seconds": 7.9,
+      "solc": "0.8.24"
+    },
+    "ld_s1_vault_with_exit": {
+      "exit_code": 1,
+      "seconds": 122.9,
+      "solc": "0.8.24"
+    },
+    "ld_s2_nonpayable_router": {
+      "exit_code": 1,
+      "seconds": 20.8,
+      "solc": "0.8.24"
+    },
+    "ld_s3_upgradeable_proxy": {
+      "exit_code": 1,
+      "seconds": 90.9,
+      "solc": "0.8.24"
+    },
+    "ld_v1_parity_wallet": {
+      "exit_code": 1,
+      "seconds": 37.1,
+      "solc": "0.8.24"
+    },
+    "ld_v2_immutable_lib": {
+      "exit_code": 1,
+      "seconds": 83.9,
+      "solc": "0.8.24"
+    },
+    "ld_v3_ctor_logic": {
+      "exit_code": 1,
+      "seconds": 72.7,
+      "solc": "0.8.24"
+    },
+    "mr_s1_vault": {
+      "exit_code": 1,
+      "seconds": 36.5,
+      "solc": "0.8.24"
+    },
+    "mr_s2_forwarder": {
+      "exit_code": 1,
+      "seconds": 97.4,
+      "solc": "0.8.24"
+    },
+    "mr_s3_killable": {
+      "exit_code": 0,
+      "seconds": 4.2,
+      "solc": "0.8.24"
+    },
+    "mr_v1_donation_box": {
+      "exit_code": 0,
+      "seconds": 4.6,
+      "solc": "0.8.24"
+    },
+    "mr_v2_receive_only": {
+      "exit_code": 0,
+      "seconds": 4.2,
+      "solc": "0.8.24"
+    },
+    "mr_v3_crowdsale": {
+      "exit_code": 0,
+      "seconds": 8.4,
+      "solc": "0.8.24"
+    },
+    "st_s1_ungated_withdraw": {
+      "exit_code": 1,
+      "seconds": 59.2,
+      "solc": "0.8.24"
+    },
+    "st_s2_refund_when_closed": {
+      "exit_code": 1,
+      "seconds": 81.5,
+      "solc": "0.8.24"
+    },
+    "st_s3_pausable_with_unpause": {
+      "exit_code": 1,
+      "seconds": 66.1,
+      "solc": "0.8.24"
+    },
+    "st_v1_closeable_vault": {
+      "exit_code": 1,
+      "seconds": 52.9,
+      "solc": "0.8.24"
+    },
+    "st_v2_pause_no_unpause": {
+      "exit_code": 1,
+      "seconds": 46.8,
+      "solc": "0.8.24"
+    },
+    "st_v3_failed_funding": {
+      "exit_code": 1,
+      "seconds": 21.9,
+      "solc": "0.8.24"
+    },
+    "tl_s1_call_payout": {
+      "exit_code": 1,
+      "seconds": 35.2,
+      "solc": "0.8.24"
+    },
+    "tl_s2_transfer_with_rescue": {
+      "exit_code": 1,
+      "seconds": 53.1,
+      "solc": "0.8.24"
+    },
+    "tl_s3_checked_token_vault": {
+      "exit_code": 1,
+      "seconds": 70.6,
+      "solc": "0.8.24"
+    },
+    "tl_v1_escrow": {
+      "exit_code": 1,
+      "seconds": 12.3,
+      "solc": "0.8.24"
+    },
+    "tl_v2_splitter": {
+      "exit_code": 1,
+      "seconds": 12.5,
+      "solc": "0.8.24"
+    },
+    "tl_v3_token_vault": {
+      "exit_code": 1,
+      "seconds": 68.5,
+      "solc": "0.8.24"
+    },
+    "wf_s1_pull_payments": {
+      "exit_code": 1,
+      "seconds": 30.9,
+      "solc": "0.8.24"
+    },
+    "wf_s2_loop_skips_failures": {
+      "exit_code": 1,
+      "seconds": 46.4,
+      "solc": "0.8.24"
+    },
+    "wf_s3_bounded_array": {
+      "exit_code": 1,
+      "seconds": 11.0,
+      "solc": "0.8.24"
+    },
+    "wf_v1_lottery": {
+      "exit_code": 1,
+      "seconds": 17.3,
+      "solc": "0.8.24"
+    },
+    "wf_v2_dividends": {
+      "exit_code": 1,
+      "seconds": 9.8,
+      "solc": "0.8.24"
+    },
+    "wf_v3_refunds": {
+      "exit_code": 1,
+      "seconds": 124.0,
+      "solc": "0.8.24"
+    }
+  },
+  "execution_timeout_s": 120,
+  "tool": "mythril",
+  "version": "Mythril version v0.24.8"
+}
