@@ -1,53 +1,45 @@
-# User acceptance test script
+# User acceptance test (FLARE 1.0.0)
 
-Run on the machine FLARE will be used on, after following docs/RUNNING.md. Each step says what to do
-and what must happen. Fixtures are in `tests/fixtures/`.
+**For the owner to run personally.** Automated tests cover the same steps (see the last column and
+`docs/project-closure/UAT_COMPLETION_REPORT.md`), but they are not user acceptance: only you can judge
+whether the wording is clear and the results are useful.
 
-| # | Do | Expect |
-|---|---|---|
-| 1 | Open `http://127.0.0.1:8000/ui/` | Header badge: "Sandbox strict: all required controls on". If it says scans are refused, fix the named control (RUNNING.md) before continuing |
-| 2 | Upload `locked_ether.sol`, press Run scan | Within seconds: overall level High; the Missing Recovery compartment shows 1; finding FL-MR-001 with "What to change" |
-| 3 | Press Download PDF, Download Markdown, Download JSON | Three files; each names FL-MR-001 and carries the "not an audit" disclaimer; none contains the source code |
-| 4 | Reload the page | The same result comes back from the server |
-| 5 | Paste `safe_vault.sol` and scan | "None found" and "not a guarantee it is safe"; never the word "safe" as a verdict |
-| 6 | Paste `does_not_compile.sol` and scan | "Failed: no result", the compile explanation, and no level |
-| 7 | Paste source with `import "./X.sol";` | Error UNRESOLVED_IMPORT with advice to flatten; nothing stored |
-| 8 | Paste more than 3,000 lines | Blocked before sending, with the limit stated |
-| 9 | Stop the server, press Run scan | "The server could not be reached" with how to start it |
-| 10 | Open Benchmark | Run blind-1 with per-category recall, 95% interval and the caveats; figures equal `benchmark/results/blind-1/metrics.json` |
-| 11 | Open Recommendations | Six rules grouped under the five categories, each with its research evidence |
-| 12 | Open About and privacy | What is checked, not checked, what is stored, and the local-only approval |
-| 13 | Use only the keyboard for steps 2–3 | Every control is reachable with Tab, focus is visible, the skip link works |
-| 14 | Repeat step 2 on a phone-width window | Nothing scrolls sideways; categories stack |
+**Before you start:** follow `docs/RUNNING.md` on the machine you will use (install, compilers,
+`npm ci && npm run build` in `frontend/`), then start the server:
 
-## Automated coverage of this script
+```bash
+uvicorn --factory flare.api:create_app --host 127.0.0.1 --port 8000
+```
 
-| Step | Automated by |
-|---|---|
-| 1 | `frontend/tests/pages.test.tsx` "app shell" (badge states); every e2e test waits for the strict badge |
-| 2–4 | e2e "a vulnerable contract shows the finding, and every report download matches it" (level, compartment, rule, "What to change", three downloads, reload) |
-| 5 | e2e "a clean contract is 'None found', never 'safe'" |
-| 6 | e2e "source that does not compile is a failed scan with no level" |
-| 7 | e2e "server-side input rejection is explained" |
-| 8 | e2e "oversized source is blocked before upload" |
-| 9 | unit "explains that the server cannot be reached" (message and how to start the server) |
-| 10 | e2e "benchmark page shows exactly the generated metrics" (recall, counts, 95% interval, caveats) |
-| 11 | e2e "recommendations list every rule the server knows" |
-| 12 | e2e "the About page states what is checked, not checked, stored, and the approved use" |
-| 13 | e2e "keyboard users can run a scan and download the report with visible focus" (skip link, form, scan, PDF download; focus outline checked). The source is filled in one step rather than typed key by key |
-| 14 | e2e `responsive.spec.ts` on a Pixel 7 profile (no sideways scroll, axe checks) |
+Fixtures are in `tests/fixtures/`. Record each result as PASS, FAIL or BLOCKED. Evidence can be a
+screenshot file name or a short note.
 
-Automated tests show the software does what this script says. They are not user acceptance: they
-cannot judge whether the wording is clear or the results useful to you.
+| ID | Objective | Preconditions | Steps | Expected result | Actual result | PASS / FAIL / BLOCKED | Evidence | Owner comments | Automated by |
+|---|---|---|---|---|---|---|---|---|---|
+| UAT-01 | Application starts | Server command above | Open `http://127.0.0.1:8000/ui/` | Page loads; header badge says "Sandbox strict: all required controls on". If it says scans are refused, it names the missing control | | | | | every e2e test |
+| UAT-02 | Navigation | UAT-01 | Click Scan, Recommendations, Benchmark, About and privacy | Each page opens; the current page is underlined; browser Back works | | | | | unit "navigates between pages" |
+| UAT-03 | Analysis workspace | UAT-01 | Look at the Scan page | File name box, upload control, source editor with line and byte counter, Run scan button, privacy note | | | | | unit scan-page tests |
+| UAT-04 | Valid submission | UAT-03 | Upload `locked_ether.sol`, press Run scan | "Scanning…" with elapsed seconds, then the result page | | | | | e2e "a vulnerable contract shows the finding…" |
+| UAT-05 | Invalid input | UAT-03 | (a) paste a file with `import "./X.sol";` (b) paste 3,001 lines (c) name it `a.txt` (d) paste only `pragma solidity ^0.8.0;` | (a) UNRESOLVED_IMPORT with advice to flatten (b) blocked before sending, limit stated (c) "must end in .sol" (d) NO_CONTRACT | | | | | e2e input tests; unit limit tests; `tests/test_review_round_r3.py` |
+| UAT-06 | Real scan completes | UAT-04 | Note the result header | "Scan complete · solc 0.8.x · time"; overall level High | | | | | e2e |
+| UAT-07 | Findings presentation | UAT-06 | Look at the five compartments and the findings list | Missing Recovery shows 1 (High), others "nothing found"; FL-MR-001 listed with lines and "What to change" | | | | | e2e |
+| UAT-08 | Finding details | UAT-07 | Open "Evidence and detector" | Detector, confidence, rule version and research evidence shown; link to all rules works | | | | | unit result tests |
+| UAT-09 | Retrieving a past result | UAT-06 | Copy the page address, close the tab, reopen the address; also restart the server and reopen it | The same result loads from the server both times. There is no list of past scans in 1.0.0 | | | | | e2e reload; `tests/test_api_scan.py::test_results_survive_a_restart` |
+| UAT-10 | Reports | UAT-06 | Press Download PDF, Download Markdown, Download JSON and open each | Each names FL-MR-001, carries the "not an audit" disclaimer and contains no source code | | | | | e2e downloads; `frontend/e2e/privacy.spec.ts` |
+| UAT-11 | Sandbox status | UAT-06 | Read "Sandbox on this machine" | Each control shows enforced / required; the text says it is checked now, not stored | | | | | unit sandbox tests |
+| UAT-12 | Error handling | UAT-03 | (a) scan `does_not_compile.sol` (b) stop the server and press Run scan | (a) "Failed: no result", compile explanation, no level (b) "The server could not be reached" with how to start it | | | | | e2e failed scan; unit network failure |
+| UAT-13 | Clean contract wording | UAT-03 | Scan `safe_vault.sol` | "None found" and "not a guarantee it is safe"; never "safe" as a verdict | | | | | e2e clean contract |
+| UAT-14 | Phone width | UAT-01 | Narrow the window to phone width (or open on a phone on the same machine's browser) and repeat UAT-04 | Nothing scrolls sideways; categories stack; buttons usable | | | | | e2e `responsive.spec.ts` (Pixel 7) |
+| UAT-15 | Keyboard and accessibility | UAT-01 | Use only Tab, Shift+Tab and Enter to run UAT-04 and UAT-10 | Skip link first; every control reachable; focus outline always visible | | | | | e2e keyboard test; axe WCAG 2.1 AA on all pages |
+| UAT-16 | Reduced motion | OS setting "reduce motion" on | Run UAT-04 | Result appears without the compartment fill animation; spinner does not spin | | | | | e2e "reduced motion…" |
+| UAT-17 | Usefulness (judgement) | UAT-04 to UAT-13 | Read the result as a developer would | You understand where funds could get stuck and what to change | | | | | not automatable |
 
 ## Owner acceptance record
 
-User acceptance is the owner's judgement and has not been recorded. To record it, run the script,
-then fill in:
-
 - Date:
 - Machine and OS:
-- Steps passed:
+- Browser:
+- Tests passed / failed / blocked:
 - Problems found:
-- Accepted for release (yes/no):
+- Accepted for local use (yes / no):
 - Name:

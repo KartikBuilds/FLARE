@@ -137,3 +137,13 @@ test("the About page states what is checked, not checked, stored, and the approv
   await expect(main).toContainText("file name, size, line count, SHA-256");
   await expect(main).toContainText("approved for local use on a trusted machine");
 });
+
+test("reduced motion turns off the result animation and the spinner rotation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await scan(page, "Locked.sol", fixture("locked_ether.sol"));
+  const names = await page.locator(".compartment").evaluateAll((els) => els.map((e) => getComputedStyle(e).animationName));
+  expect(names.every((n) => n === "none")).toBe(true);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const animated = await page.locator(".compartment").first().evaluate((e) => getComputedStyle(e).animationName);
+  expect(animated).toBe("fill");
+});
