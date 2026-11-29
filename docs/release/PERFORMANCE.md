@@ -1,0 +1,21 @@
+# Performance baseline
+
+Measured with `scripts/perf_baseline.py` against a real local server (real solc, real Slither, strict
+sandbox). FLARE is a one-user local tool, so the baseline is sequential latency; behaviour under a
+burst is tested separately (`tests/test_release_load.py`: six simultaneous scans with a limit of two
+end as 200 or 429 BUSY, none hang or fail, only completed scans are stored).
+
+## Measured: Linux x86_64 container, 2 vCPU, Python 3.11 (`perf-linux-x86_64-container.json`)
+
+| Case | Result | Median | 95th percentile |
+|---|---|---|---|
+| Small vulnerable contract | complete | 0.33 s | 4.47 s (first scan after start-up) |
+| Small clean contract | complete | 0.33 s | 0.33 s |
+| Does not compile | failed | 0.28 s | 0.38 s |
+| Benchmark `ld_v1_parity_wallet` | complete | 0.33 s | 0.48 s |
+| `GET /health` | — | 1.3 ms mean | — |
+
+The first scan after start-up is slower (about 4 s here) while Slither and the compiler load.
+The CI job `release-check` re-measures on a GitHub-hosted runner on every push. These numbers describe
+the machine they were taken on and are not a promise for other hardware. The default scan time limit
+is 30 s (`FLARE_SCAN_TIMEOUT_S`).
