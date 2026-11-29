@@ -69,8 +69,19 @@ Each entry: decision, rationale, cost if wrong. Owner decisions are marked.
 - Cost if wrong: a single local user could still submit scans back to back; a public deployment would need real rate limiting (README §11.5).
 
 ## D-15 Risk scoring: numeric score deferred (owner decision, Option C)
-- Decision: the numeric risk score (README §9.5, FR-05, Phase 2 criterion) is deferred to a later release and rescheduled. Release number not yet assigned. See docs/SPEC_DECISION_SD-01_RISK_SCORING.md section 7.
-- Not done: no formula, weights or thresholds were invented; the README was not amended; the original requirement is not claimed as met. A README amendment is needed before Phase 2 can be marked passed.
+- Decision: the numeric risk score (README §9.5, FR-05, Phase 2 criterion) is deferred to the first subsequent release. README amended with inline markers and a §9.5 paragraph. See docs/SPEC_DECISION_SD-01_RISK_SCORING.md section 7.
+- Not done: no formula, weights or thresholds were invented; the original requirement is not implemented and not claimed as met.
 - Current behaviour (unchanged): overall level = highest classified severity; no numeric score; failed/incomplete scans have no level.
 - Rationale: README §9.5 leaves formula, weights, aggregation, thresholds and Critical treatment pending formal approval; the repository has no calibration evidence that could justify values, so none are invented.
 - Cost if wrong: none to code; the Phase 2 scoring criterion remains open until the owner decides.
+
+## D-16 Sandbox status surfaced; strict mode fails closed (owner decision)
+- Decision: `GET /health`, `POST /scan` and `GET /results/{id}` carry the live sandbox status (`sandbox.controls`, `unavailable`, `warnings`, `mode`, `scan_permitted`). The status is computed from host probes and is not stored, so a retrieved result describes the host serving the request.
+- Strict mode (default, `FLARE_SANDBOX_MODE=strict`): a scan is refused with 503 `SANDBOX_UNAVAILABLE` (CLI exit 3) when a required control is not enforced. Nothing is analysed or stored. `permissive` runs the scan and discloses every missing control.
+- Required controls: Linux = environment allow-list, process-group kill, CPU limit, file-size limit, network isolation, memory limit. macOS = the same without memory limit, plus write restriction. Optional controls that are missing produce disclosed warnings.
+- Rationale: R-01 (silent downgrade). Rationale for macOS memory being optional: no host-enforced address-space limit exists on macOS (probe false on both macOS VMs).
+- Cost if wrong: hosts without isolation (default Ubuntu 24.04+) refuse scans until the AppArmor profile in `docs/security/apparmor/flare-unshare` is installed or the owner sets `permissive`.
+
+## D-17 Fund-access classifications stay research judgments (interpretation)
+- Decision: FLARE reports rule category and severity. The four fund-access classifications are applied by research judgment under written assumptions (`docs/CLASSIFICATIONS.md`, owner-approved) and are not computed per finding. No README exit criterion requires per-finding computation (FR-04 requires mapping to the five categories).
+- Cost if wrong: if the owner wants a per-rule assumed classification in results, that is a new feature needing an approved rule-to-classification mapping with stated assumptions.

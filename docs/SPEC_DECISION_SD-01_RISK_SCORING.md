@@ -1,6 +1,6 @@
 # SD-01: Risk scoring (README §9.5, FR-05, Phase 2 exit criterion)
 
-**Status: DECIDED by owner: Option C (defer the numeric score). Scope change recorded below. The README has NOT been amended by this document, and the original requirement is not claimed as met.**
+**Status: DECIDED by owner: Option C. Numeric score deferred to the first subsequent release. README amended (§9.5 and inline markers). The original requirement is not implemented and not claimed as met.**
 Decision log entry: DECISIONS.md D-15. Raised: 2026-11-29. Decision owner: project owner.
 
 ## 1. What the README requires (quoted)
@@ -47,16 +47,16 @@ The engineering side does not claim any option is correct for the product. B and
 
 | Criterion | State now | What closes it |
 |---|---|---|
-| Phase 2: risk scoring has boundary tests and a documented rationale | **Open** | Owner picks A, B or C and, for A, supplies the five items; for B/C, amends the README. Until the README text changes or a formula is approved, this stays open. |
+| Phase 2: risk scoring has boundary tests and a documented rationale | **Deferred by owner decision (Option C)** | Owner picks A, B or C and, for A, supplies the five items; for B/C, amends the README. Until the README text changes or a formula is approved, this stays open. |
 
 This document records the decision needed. It does not close the criterion.
 
 ## 7. Owner decision
 
 - Chosen option: **C. Defer the numeric risk score to a later release and formally reschedule the criterion.**
-- Scope change (what this means and does not mean):
-  - Deferred: the 0-100 score, category weights, aggregation, thresholds and Critical treatment in README §9.5 and FR-05. No formula has been invented or substituted.
-  - Not changed: the overall level that exists (highest classified severity: High, Medium, or "None found"). It is the current behaviour, not the original requirement, and must not be described as the §9.5 score.
-  - Rescheduled: the Phase 2 criterion "Risk scoring has boundary tests and a documented rationale" is deferred to a later release. **Release number: not yet assigned by the owner.** A README amendment recording this is required before Phase 2 can be marked passed; that amendment has not been made.
+- Scope change:
+  - Deferred to the **first subsequent release**: the 0-100 score, category weights, aggregation, thresholds and Critical treatment (README §9.5, FR-05, Phase 2 scope item and exit criterion). No formula was invented.
+  - Current release: severity-based findings and categories. The overall level (highest classified severity: High, Medium, or "None found") is current behaviour, not the §9.5 score, and must not be described as one. The four fund-access classifications are defined in `docs/CLASSIFICATIONS.md`; they are research judgments and FLARE does not compute them.
+  - README amended consistently (2026-11-29, owner-authorised): §9.5 amendment paragraph, FR-05 row, Phase 2 scope and exit-criterion markers, §6 decision list, "Documented risk score" bullet.
   - Not claimed: that the original numeric-scoring requirement is met, or that FLARE produces a probability of losing funds.
-- Approved by: owner (decision recorded in conversation, 2026-11-29)
+- Approved by: owner (autonomous completion directive, 2026-11-29 16:11 IST: "SD-01 — Option C is approved")
