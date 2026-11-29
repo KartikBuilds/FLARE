@@ -156,3 +156,25 @@ def test_source_never_reaches_database_logs_or_responses(tmp_path, caplog, capfd
 def test_no_sample_or_placeholder_findings_in_production_code():
     text = "".join(p.read_text() for p in (ROOT / "flare").rglob("*.py"))
     assert not re.search(r"sample[_ ]findings?|fake[_ ]|mock[_ ]|dummy[_ ]|placeholder finding", text, re.I)
+
+
+EXPECTED_OPENAPI = {
+    ("post", "/scan"): {"200", "404", "413", "422", "429", "500"},
+    ("get", "/results/{scan_id}"): {"200", "404", "422", "500"},
+    ("get", "/results/{scan_id}/report"): {"200", "404", "422", "500"},
+    ("get", "/health"): {"200"},
+    ("get", "/"): {"200"},
+}
+
+
+def test_openapi_matches_documented_responses(tmp_path):
+    """docs/api/CONTRACT.md and the generated OpenAPI document list the same status codes per route,
+    and error responses use the FLARE envelope, not FastAPI's default validation schema."""
+    app = create_app(load_settings({"FLARE_DB_PATH": str(tmp_path / "f.db")}))
+    spec = app.openapi()
+    got = {(m, path): set(op["responses"]) for path, ops in spec["paths"].items() for m, op in ops.items()}
+    assert got == EXPECTED_OPENAPI
+    assert "HTTPValidationError" not in spec["components"]["schemas"]
+    err = spec["paths"]["/scan"]["post"]["responses"]["422"]["content"]["application/json"]["schema"]
+    assert err == {"$ref": "#/components/schemas/ErrorEnvelope"}
+    assert set(spec["components"]["schemas"]["ErrorBody"]["required"]) == {"code", "message", "request_id"}

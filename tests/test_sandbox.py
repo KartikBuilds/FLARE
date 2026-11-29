@@ -34,14 +34,22 @@ def test_home_and_tmp_point_into_the_private_directory(tmp_path):
     assert env["HOME"] == str(tmp_path) and env["TMPDIR"] == str(tmp_path)
 
 
+def _dead(pid: int) -> bool:
+    """Dead means not running. A killed process whose parent never reaps it stays a zombie ('Z')."""
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rsplit(")", 1)[1].split()[0] == "Z"
+    except FileNotFoundError:
+        return True
+
+
 def test_timeout_kills_the_whole_process_group(tmp_path):
     pidfile = tmp_path / "pid"
     r = run_worker(["sh", "-c", f"sleep 300 & echo $! > {pidfile}; wait"], tmp_path, 1.5, Limits())
     assert r.timed_out
     pid = int(pidfile.read_text())
     time.sleep(0.3)
-    with pytest.raises(ProcessLookupError):
-        os.kill(pid, 0)
+    assert _dead(pid)
 
 
 def test_stray_child_is_reaped_after_normal_exit(tmp_path):
@@ -49,8 +57,7 @@ def test_stray_child_is_reaped_after_normal_exit(tmp_path):
     r = run_worker(["sh", "-c", f"sleep 300 & echo $! > {pidfile}"], tmp_path, 10, Limits())
     assert not r.timed_out
     time.sleep(0.3)
-    with pytest.raises(ProcessLookupError):
-        os.kill(int(pidfile.read_text()), 0)
+    assert _dead(int(pidfile.read_text()))
 
 
 def test_cpu_limit_stops_a_busy_loop(tmp_path):
@@ -91,6 +98,25 @@ def test_network_is_unreachable_from_the_worker(tmp_path):
 def test_status_reports_what_is_enforced():
     status = sandbox.status()
     assert set(status) == {"environment_allow_list", "process_group_kill", "cpu_limit", "file_size_limit",
-                           "memory_limit", "network_isolation"}
+                           "memory_limit", "network_isolation", "write_restriction"}
     assert status["environment_allow_list"] is True and status["process_group_kill"] is True
     assert status["network_isolation"] == sandbox.network_isolation_available()
+
+
+def test_profile_denies_network_and_writes_outside_work_dir(tmp_path):
+    from flare.sandbox import _darwin_profile
+    profile = _darwin_profile(tmp_path)
+    assert "(deny network*)" in profile and "(deny file-write*)" in profile
+    assert f'(subpath "{os.path.realpath(tmp_path)}")' in profile
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="sandbox-exec exists only on macOS")
+def test_macos_profile_blocks_writes_outside_work_directory(tmp_path):
+    assert sandbox.darwin_write_restriction_enforced(), "probe must confirm the write restriction on macOS"
+
+
+def test_status_flags_match_their_probes():
+    st = sandbox.status()
+    assert st["memory_limit"] == sandbox.memory_limit_enforced()
+    assert st["network_isolation"] == sandbox.network_isolation_available()
+    assert st["write_restriction"] == sandbox.darwin_write_restriction_enforced()

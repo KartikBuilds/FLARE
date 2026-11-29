@@ -7,6 +7,7 @@ git clone <this repository> && cd flare-work
 git checkout phase-1-backend-foundation
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
+python -m flare.compiler install   # the pinned Solidity compilers; scans never download them
 
 # Command line
 flare path/to/Contract.sol

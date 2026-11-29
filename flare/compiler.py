@@ -1,11 +1,26 @@
-"""Pick and install the Solidity compiler a source file asks for."""
+"""Solidity compiler selection and installation.
 
+Scans never download a compiler. The pinned set below is installed explicitly with
+`python -m flare.compiler install` (CI runs the same command). A contract whose pragma needs a
+compiler outside the installed set gets a clear UNSUPPORTED_COMPILER result instead of a silent
+download during a request. Set FLARE_ALLOW_COMPILER_DOWNLOAD=1 to allow the old behaviour.
+"""
+
+import os
+import sys
 from pathlib import Path
 
 import semantic_version
 from solc_select import solc_select
 
 from flare.errors import FlareError
+
+# Pinned and tested on native x86-64 Linux (CI). Covers every pragma used by the fixtures and benchmark.
+PINNED_VERSIONS = ("0.4.26", "0.5.17", "0.6.12", "0.7.6", "0.8.24", "0.8.39")
+
+
+def download_allowed() -> bool:
+    return os.environ.get("FLARE_ALLOW_COMPILER_DOWNLOAD") == "1"
 
 
 def resolve_solc_version(pragma: str, available: list[str]) -> str:
@@ -26,23 +41,58 @@ def resolve_solc_version(pragma: str, available: list[str]) -> str:
             continue
     best = spec.select(versions)
     if best is None:
-        raise FlareError("UNSUPPORTED_COMPILER", "No installable Solidity compiler satisfies the pragma.")
+        raise FlareError("UNSUPPORTED_COMPILER",
+                         "No installed Solidity compiler satisfies the pragma. "
+                         "Run `python -m flare.compiler install` to install the supported set.")
     return str(best)
 
 
 def installable_versions() -> list[str]:
-    """Versions already installed plus those solc-select can download."""
+    """Compilers that can be used now: installed ones, plus anything downloadable only when allowed."""
     installed = set(solc_select.installed_versions())
-    try:
-        installed |= set(solc_select.get_available_versions())
-    except Exception:  # offline: fall back to what is installed
-        pass
+    if download_allowed():
+        try:
+            installed |= set(solc_select.get_available_versions())
+        except Exception:  # offline: fall back to what is installed
+            pass
     return sorted(installed)
 
 
 def ensure_solc(version: str) -> Path:
-    """Install the compiler if missing and return its binary path."""
+    """Return the binary for an installed compiler. Downloads only when explicitly allowed."""
     if version not in solc_select.installed_versions():
+        if not download_allowed():
+            raise FlareError("UNSUPPORTED_COMPILER",
+                             f"Solidity {version} is not installed. Run `python -m flare.compiler install`.")
         if not solc_select.install_artifacts([version], silent=True):
             raise FlareError("UNSUPPORTED_COMPILER", f"Solidity compiler {version} could not be installed.")
     return solc_select.artifact_path(version)
+
+
+def install_pinned() -> list[str]:
+    """Install the pinned set explicitly. Returns the versions now installed. Raises if any fails."""
+    missing = [v for v in PINNED_VERSIONS if v not in solc_select.installed_versions()]
+    if missing and not solc_select.install_artifacts(missing, silent=True):
+        raise FlareError("UNSUPPORTED_COMPILER", "Pinned compilers could not be installed: " + ", ".join(missing))
+    installed = set(solc_select.installed_versions())
+    not_ready = [v for v in PINNED_VERSIONS if v not in installed]
+    if not_ready:
+        raise FlareError("UNSUPPORTED_COMPILER", "Pinned compilers missing after install: " + ", ".join(not_ready))
+    return list(PINNED_VERSIONS)
+
+
+def main(argv: list[str]) -> int:
+    if argv == ["install"]:
+        try:
+            versions = install_pinned()
+        except FlareError as exc:
+            print(exc.message, file=sys.stderr)
+            return 1
+        print("Installed: " + ", ".join(versions))
+        return 0
+    print("usage: python -m flare.compiler install", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

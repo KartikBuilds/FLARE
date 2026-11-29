@@ -2,7 +2,9 @@
 
 Status: **VERIFIED** (on-chain balances, verified source, on-chain call simulation, contemporaneous reporting)
 True fund-lock: **YES** (permanent; old markets still revert and still hold the assets on 2026-11-16)
-Proposed FLARE category: **Library Dependencies** (secondary: State Transitions; tertiary fit: Withdrawal Failures) — ambiguity recorded below
+FLARE category: **Library Dependencies** (decided 2026-11-29 by the owner's rule: an external dependency whose interface is incompatible is Library Dependencies; secondary: State Transitions; tertiary: Withdrawal Failures).
+Root cause: **verified** 2026-11-29 on Blockscout: old `CEther` (solc 0.5.8) declares `getBorrowRate(...) returns (uint, uint)` at line 788 of its verified source; the new model `WhitePaperInterestRateModelEth` (solc 0.5.16) declares `getBorrowRate(...) returns (uint)`.
+Classification (see docs/CLASSIFICATIONS.md): **ETH market: Permanent Lock; USDC and WBTC markets: Conditional Lock** (recovery depends on the issuers' privileged action).
 
 ## Name resolution
 The project is **Percent Finance** (PercentFinance), a Compound fork. "Perfect Finance"
@@ -91,11 +93,11 @@ on-chain lock.
 - Reported 2020: 446K USDC, 28 WBTC, 313 ETH, about $1M (CoinDesk, The Block); Forklog says about $966,000.
 - Official Percent Finance post-mortem: NOT FOUND (only a 4 Nov 2020 @PercentFinance tweet is referenced by Forklog; not read).
 
-## FLARE category (tie-break) — ambiguity recorded
+## FLARE category (decided; the earlier tie-break is kept for the record)
 - **Library Dependencies (primary, precedence 1):** the lock originates in an external
   contract (the interest-rate model) that every exit path must call and whose interface
   changed. The dependency is mutable (admin setter) and has no interface check.
-- **State Transitions (secondary):** setting `interestRateModel` moves the contract into a
+- **State Transitions (secondary; the earlier owner question is resolved by the rule that the cause is an external dependency incompatibility):** setting `interestRateModel` moves the contract into a
   state from which no function, including the setter itself, can exit. This is arguably
   the more precise description; if the owner reads "Library Dependencies" as only
   delegatecall/selfdestruct cases (as the §4.3 example suggests), this becomes primary.

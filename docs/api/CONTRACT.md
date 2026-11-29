@@ -23,7 +23,8 @@ A scan is synchronous: when `POST /scan` returns, the scan is in its final state
 | Input rejected before analysis (size, lines, name, encoding, empty, no pragma, imports) | 413 / 422 | Error envelope. Nothing is stored. |
 | Analysis finished | 200 | `status: "complete"`; `overall_level` is the highest classified severity, or `"None found"` |
 | Source did not compile | 200 | `status: "failed"`, `error.code: "COMPILE_FAILED"`, no findings, `overall_level: null` |
-| Compiler or analyzer could not run or crashed | 200 | `status: "failed"`, `error.code: "ANALYZER_FAILED"` (or `UNSUPPORTED_COMPILER` and similar), `overall_level: null` |
+| Compiler or analyzer could not run or crashed | 200 | `status: "failed"`, `error.code: "ANALYZER_FAILED"`, `overall_level: null` |
+| Pragma needs a compiler that is not installed or not supported | 200 | `status: "failed"`, `error.code: "UNSUPPORTED_COMPILER"` with the instruction to run `python -m flare.compiler install`. Scans never download a compiler by default. |
 | Analysis exceeded the time limit | 200 | `status: "incomplete"`, `error.code: "TIMEOUT"`, no findings, `overall_level: null` |
 | Too many scans running | 429 | `BUSY` error envelope. Nothing is stored. |
 
@@ -68,6 +69,10 @@ Environment variables, validated at startup; an invalid value stops startup and 
 | `FLARE_MAX_CONCURRENT_SCANS` | 1 to 8 | 2 |
 | `FLARE_DB_PATH` | a path | `~/.flare/flare.db` |
 | `FLARE_LOG_LEVEL` | DEBUG, INFO, WARNING, ERROR | INFO |
+
+## Compilers
+
+The supported set is pinned in `flare/compiler.py` (0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.24, 0.8.39). Install it with `python -m flare.compiler install`. A pragma that no installed compiler satisfies fails with `UNSUPPORTED_COMPILER`.
 
 ## Storage
 

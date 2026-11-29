@@ -6,15 +6,21 @@ are active so nothing is claimed that is not in force:
 * environment allow-list: no inherited secrets; HOME and TMPDIR point into the private work directory
 * own session and process group: on timeout the whole group is killed, and strays are reaped after exit
 * CPU-time and file-size limits (POSIX rlimits); address-space limit on Linux
-* no network: the worker runs in a new, empty network namespace (Linux with unprivileged user namespaces)
+* no network: Linux runs the worker in a new, empty network namespace (unprivileged user namespaces);
+  macOS runs it under sandbox-exec with network and writes outside the private directory denied
+
+Each control reported by `status()` is confirmed by a probe on the current host, not assumed from the
+platform name. A control whose probe fails is reported as not enforced and is never claimed.
 """
 
 import os
+import re
 import resource
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -44,14 +50,100 @@ def worker_env(work: Path) -> dict[str, str]:
     return env
 
 
+def _darwin_profile(work: Path) -> str:
+    """sandbox-exec profile: no network, and file writes only inside the private work directory."""
+    root = os.path.realpath(work)
+    return (
+        "(version 1)\n(allow default)\n"
+        "(deny network*)\n"
+        "(deny file-write*)\n"
+        f'(allow file-write* (subpath "{root}"))\n'
+        '(allow file-write* (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))\n'
+    )
+
+
+def _darwin_wrap(cmd: list[str], work: Path) -> list[str] | None:
+    exe = shutil.which("sandbox-exec")
+    if not exe:
+        return None
+    return [exe, "-p", _darwin_profile(work), *cmd]
+
+
+@lru_cache(maxsize=1)
+def _probe_tmp() -> str:
+    return tempfile.mkdtemp(prefix="flare-probe-")
+
+
 @lru_cache(maxsize=1)
 def network_isolation_available() -> bool:
-    if sys.platform != "linux" or not shutil.which("unshare"):
+    """True only if a probe run on this host shows the worker has no usable network.
+
+    Linux: inside the namespace the only interface is `lo` and it is down. macOS: a socket connect
+    from the sandbox fails with a permission error (the sandbox denies it), while the same connect
+    outside the sandbox fails only with 'connection refused'.
+    """
+    work = Path(_probe_tmp())
+    if sys.platform == "linux":
+        if not shutil.which("unshare"):
+            return False
+        probe = ("import socket\n"
+                 "names = sorted(n for _, n in socket.if_nameindex())\n"
+                 "print('IFACES', ','.join(names))\n")
+        try:
+            out = subprocess.run(["unshare", "-rn", sys.executable, "-c", probe], capture_output=True,
+                                 text=True, timeout=20, cwd=work).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        m = re.search(r"IFACES(?: (\S*))?", out)
+        if not m:
+            return False
+        names = (m.group(1) or "").split(",") if m.group(1) else []
+        # Only loopback may exist in the namespace: there is no route to any other host.
+        return set(names) <= {"lo"}
+    if sys.platform == "darwin":
+        probe = ("import socket\n"
+                 "s = socket.socket(); s.settimeout(3)\n"
+                 "try:\n s.connect(('127.0.0.1', 9)); print('CONNECTED')\n"
+                 "except PermissionError:\n print('DENIED')\n"
+                 "except OSError:\n print('OTHER')\n")
+        sandboxed = _darwin_wrap([sys.executable, "-c", probe], work)
+        open_ = [sys.executable, "-c", probe]
+        if sandboxed is None:
+            return False
+        try:
+            inside = subprocess.run(sandboxed, capture_output=True, text=True, timeout=20, cwd=work).stdout.strip()
+            outside = subprocess.run(open_, capture_output=True, text=True, timeout=20, cwd=work).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return inside == "DENIED" and outside in ("OTHER", "CONNECTED")
+    return False
+
+
+@lru_cache(maxsize=1)
+def memory_limit_enforced() -> bool:
+    """True only if a 64 MB address-space limit stops a 300 MB allocation on this host."""
+    if sys.platform != "linux":
         return False
-    try:
-        return subprocess.run(["unshare", "-rn", "true"], capture_output=True, timeout=10).returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
+    work = Path(_probe_tmp())
+    r = run_worker([sys.executable, "-c", "x = bytearray(300 * 1024 * 1024); print('ALLOCATED')"],
+                   work, 20, Limits(memory_mb=64), isolate_network=False)
+    return "ALLOCATED" not in r.stdout and r.returncode != 0
+
+
+@lru_cache(maxsize=1)
+def darwin_write_restriction_enforced() -> bool:
+    """macOS: a sandboxed process can write inside its work directory but not outside it."""
+    if sys.platform != "darwin":
         return False
+    work = Path(_probe_tmp())
+    outside = Path(tempfile.gettempdir()) / f"flare-outside-{os.getpid()}"
+    code = (f"open({str(outside)!r}, 'w').write('x'); print('WROTE-OUTSIDE')")
+    cmd = _darwin_wrap([sys.executable, "-c", code], work)
+    if cmd is None:
+        return False
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=20, cwd=work)
+    outside.unlink(missing_ok=True)
+    return "WROTE-OUTSIDE" not in r.stdout and r.returncode != 0
 
 
 def status() -> dict[str, bool]:
@@ -60,8 +152,9 @@ def status() -> dict[str, bool]:
         "process_group_kill": os.name == "posix",
         "cpu_limit": os.name == "posix",
         "file_size_limit": os.name == "posix",
-        "memory_limit": sys.platform == "linux",
+        "memory_limit": memory_limit_enforced(),
         "network_isolation": network_isolation_available(),
+        "write_restriction": darwin_write_restriction_enforced(),
     }
 
 
@@ -85,11 +178,26 @@ def _kill_group(pgid: int) -> None:
         pass
 
 
+@lru_cache(maxsize=1)
+def _worker_sandbox_ok(work: Path) -> bool:
+    """Use the macOS profile only if it still lets Python run and blocks network. Otherwise run unsandboxed
+    and status() says so."""
+    if not network_isolation_available() or not darwin_write_restriction_enforced():
+        return False
+    probe = _darwin_wrap([sys.executable, "-c", "print('CANARY-OK')"], Path(_probe_tmp()))
+    if probe is None:
+        return False
+    r = subprocess.run(probe, capture_output=True, text=True, timeout=20, cwd=_probe_tmp())
+    return "CANARY-OK" in r.stdout
+
+
 def run_worker(cmd: list[str], work: Path, timeout_s: float, limits: Limits,
                isolate_network: bool = True) -> WorkerRun:
     """Run `cmd` restricted. Never raises for timeouts; the caller decides what a timeout means."""
-    if isolate_network and network_isolation_available():
+    if isolate_network and sys.platform == "linux" and network_isolation_available():
         cmd = ["unshare", "-rn", *cmd]
+    elif sys.platform == "darwin" and _worker_sandbox_ok(Path(work)):
+        cmd = _darwin_wrap(cmd, Path(work)) or cmd
     out_path = Path(work) / ".worker-stdout"
     with open(out_path, "wb") as sink:      # a file, not a pipe: a stray child cannot hold the result hostage
         proc = subprocess.Popen(cmd, cwd=work, env=worker_env(Path(work)), stdout=sink,

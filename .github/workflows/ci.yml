@@ -12,9 +12,14 @@ jobs:
           python-version: "3.11"
       - name: Install FLARE (pinned)
         run: pip install -e .[dev]
-      - name: Install Solidity compilers
-        run: solc-select install 0.4.26 0.5.17 0.6.12 0.7.6 0.8.24
+      - name: Install pinned Solidity compilers
+        # The same pinned set the scan path uses (flare/compiler.py). Scans never download compilers.
+        run: python -m flare.compiler install
+      - name: Verify pinned compilers are present
+        run: python -m pytest -q tests/test_compiler_policy.py::test_every_pinned_compiler_is_installed
       - name: Test
+        env:
+          FLARE_ALLOW_COMPILER_DOWNLOAD: "0"
         run: pytest -v
   merge-gate:
     # A phase-* branch cannot merge without docs/reviews/<branch>-gate.md

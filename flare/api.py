@@ -13,7 +13,7 @@ import uuid
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from flare import __version__
@@ -36,6 +36,53 @@ _MAX_NAME_LENGTH = 255
 class ScanRequest(BaseModel):
     name: str = "Contract.sol"
     source: str
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+    request_id: str
+
+
+class ScanError(BaseModel):
+    """The reason a scan is failed or incomplete, stored with the result."""
+    code: str
+    message: str
+
+
+class ErrorEnvelope(BaseModel):
+    """Every error response has this shape (docs/api/CONTRACT.md)."""
+    error: ErrorBody
+
+
+class ScanRecord(BaseModel):
+    """A stored scan result. Fields mirror docs/api/CONTRACT.md; the source text is never part of it."""
+    model_config = ConfigDict(extra="allow")
+    scan_id: str
+    created_at: str
+    status: str = Field(description="complete | failed | incomplete")
+    source_name: str
+    source_sha256: str | None = None
+    size_bytes: int | None = None
+    line_count: int | None = None
+    compiler: str | None = None
+    analyzers: list[dict]
+    findings: list[dict]
+    unclassified: list[dict]
+    not_checked: list[str]
+    error: ScanError | None = None
+    overall_level: str | None = Field(default=None, description="Highest classified severity; null unless complete")
+    flare_version: str
+    disclaimer: str
+
+
+_ERRORS = {
+    404: {"model": ErrorEnvelope, "description": "Unknown scan ID or path"},
+    413: {"model": ErrorEnvelope, "description": "Input too large (bytes, lines or request body)"},
+    422: {"model": ErrorEnvelope, "description": "Input rejected before analysis, or invalid ID or format"},
+    429: {"model": ErrorEnvelope, "description": "Concurrent-scan limit reached; nothing stored"},
+    500: {"model": ErrorEnvelope, "description": "Unexpected failure; generic message"},
+}
 
 
 def _envelope(status: int, code: str, message: str, request_id: str) -> JSONResponse:
@@ -115,15 +162,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         code = "NOT_FOUND" if exc.status_code == 404 else "HTTP_ERROR"
         return _envelope(exc.status_code, code, "The requested resource is not available.", _rid(request))
 
-    @app.get("/")
+    @app.get("/", responses={200: {"description": "Service name, version and endpoints"}})
     async def root():
         return {"name": "FLARE", "version": __version__, "docs": "/docs", "endpoints": ["/health", "/scan", "/results/{scan_id}", "/results/{scan_id}/report"]}
 
-    @app.get("/health")
+    @app.get("/health", responses={200: {"description": "Liveness and version"}})
     async def health():
         return {"status": "ok", "version": __version__}
 
-    @app.post("/scan")
+    @app.post("/scan", response_model=ScanRecord,
+              responses={k: _ERRORS[k] for k in (404, 413, 422, 429, 500)})
     def scan(payload: ScanRequest):
         # A plain `def`: FastAPI runs it in a worker thread, so a scan never blocks the event loop.
         _check_name(payload.name)
@@ -143,11 +191,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise FlareError("SCAN_NOT_FOUND", "No stored result exists for this scan ID.")
         return result
 
-    @app.get("/results/{scan_id}")
+    @app.get("/results/{scan_id}", response_model=ScanRecord,
+             responses={k: _ERRORS[k] for k in (404, 422, 500)})
     def results(scan_id: str):
         return _stored(scan_id)
 
-    @app.get("/results/{scan_id}/report")
+    @app.get("/results/{scan_id}/report", responses={**{k: _ERRORS[k] for k in (404, 422, 500)}, 200: {
+        "description": "Report generated from the stored result",
+        "content": {"text/markdown": {}, "application/json": {}}}})
     def report(scan_id: str, format: str = "md"):
         result = _stored(scan_id)
         if format == "md":

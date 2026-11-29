@@ -47,6 +47,11 @@ def test_worker_failures_are_labelled(monkeypatch, private_tmp, script, timeout,
 
 
 def test_memory_exhaustion_is_a_failure_not_a_result(private_tmp):
+    """Only meaningful where the host enforces the limit. The probe decides; if it does not, the test says so
+    instead of passing on a platform that never limited memory."""
+    from flare import sandbox
+    if not sandbox.memory_limit_enforced():
+        pytest.skip("memory limit not enforced on this host (see sandbox.status()['memory_limit'])")
     assert_not_a_success(run_scan(FIX / "locked_ether.sol", memory_mb=64), "ANALYZER_FAILED")
 
 
