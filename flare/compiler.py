@@ -14,8 +14,8 @@ import semantic_version
 
 # solc-select stores compilers under $VIRTUAL_ENV when it is set and under the home directory
 # otherwise, so an activated and a non-activated run of the same venv looked in different places.
-# Inside a virtual environment, always use the venv's own directory.
-if "VIRTUAL_ENV" not in os.environ and sys.prefix != sys.base_prefix:
+# Inside a virtual environment, always use the venv FLARE runs from (even if another venv is active).
+if sys.prefix != sys.base_prefix:
     os.environ["VIRTUAL_ENV"] = sys.prefix
 
 from solc_select import solc_select  # noqa: E402

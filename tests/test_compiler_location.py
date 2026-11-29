@@ -24,3 +24,11 @@ def test_compiler_directory_does_not_depend_on_venv_activation():
                        env=plain, capture_output=True, text=True, check=True).stdout.strip()
     assert a == b
     assert a.startswith(sys.prefix)
+
+
+@pytest.mark.skipif(sys.prefix == sys.base_prefix, reason="only meaningful inside a virtual environment")
+def test_another_activated_venv_does_not_redirect_flares_compilers(tmp_path):
+    # Phase 6 gate M-1: FLARE running from its own venv uses that venv even if another one is active.
+    other = {**os.environ, "VIRTUAL_ENV": str(tmp_path / "otherenv")}
+    out = subprocess.run([sys.executable, "-c", PROBE], env=other, capture_output=True, text=True, check=True).stdout.strip()
+    assert out.startswith(sys.prefix)

@@ -82,7 +82,7 @@ Both VMs: `sandbox-exec` present; probes report `network_isolation: true`, `writ
 | A real contract submitted through the API produces a traceable result | Met | `tests/test_api_scan.py`; live smoke test over HTTP (locked_ether → FL-MR-001) |
 | Stored results retrievable and match the completed scan | Met | `GET /results/{id}` equals the `POST /scan` body (`test_real_contract_gives_a_traceable_stored_result`) |
 | Invalid, failed, timed-out and partial scans have documented API behaviour | Met | `docs/api/CONTRACT.md`; tests for compile failure, timeout, busy, unsupported compiler |
-| Report generation works or is identified as out of scope | Met | Markdown and JSON from the stored result; PDF is out of scope and documented |
+| Report generation works or is identified as out of scope | Met | Markdown and JSON from the stored result (Phase 4). PDF was added in Phase 5 (FR-07, see Phase 5 below) |
 | API and integration tests pass from a clean environment | Met | Fresh GitHub runners install from scratch and pass: Linux, macOS arm64, macOS x86-64 (run `46250959862`); `scripts/phase4_smoke` runs the whole workflow against a live server with the real compiler and Slither on all three |
 | No sample findings returned by the production scan path | Met | `test_no_sample_or_placeholder_findings_in_production_code` |
 | Backend acceptance evidence recorded | Met | This report |
@@ -142,7 +142,7 @@ None for the approved scope (local, trusted-machine use). **Not approved:** shar
 
 ## Deferred requirements
 - Numeric risk score (SD-01), to the first subsequent release.
-- FR-10 fetch by contract address (D-18).
+- FR-10 fetch by contract address: builder ruling D-18, awaiting owner confirmation.
 
 ## Test ledger (changes to existing tests, all deliberate)
 - `tests/test_api.py`: the Phase 1 expectation of `501 ANALYSIS_NOT_CONNECTED` was removed; Phase 4 replaces that behaviour.

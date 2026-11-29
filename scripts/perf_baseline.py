@@ -44,7 +44,7 @@ def main() -> None:
            "runs_per_case": RUNS, "cases": {}}
     for label, path in CASES.items():
         if not path.exists():
-            continue
+            sys.exit(f"missing fixture for case {label!r}: {path}")
         times, statuses = [], set()
         for _ in range(RUNS):
             dt, body = post(base, path.name, path.read_text())

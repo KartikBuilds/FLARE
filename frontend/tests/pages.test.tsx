@@ -69,7 +69,9 @@ describe("scan page", () => {
     serve({ "POST /scan": { reject: true } });
     render(<ScanPage />);
     await submit();
-    expect(await screen.findByRole("alert")).toHaveTextContent("could not be reached");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("could not be reached");
+    expect(alert).toHaveTextContent("Start the server with the command in docs/RUNNING.md");
   });
 
   it("rejects an uploaded file over the size limit without reading it", async () => {
@@ -176,8 +178,11 @@ describe("benchmark page", () => {
         body: {
           runs: [{ label: "blind-1", blind: true, metrics: {
             caveats: ["Synthetic contracts; n=3."], contracts: 33, git_commit: "1f636a6d9cd9", corpus_sha256: "c".repeat(64),
-            flare_version: "0.1.0", metrics: { "Missing Recovery": {
+            flare_version: "0.1.0",
+            safe_or_clean_flagged_in_any_category: [{ id: "wf_s3_bounded_array", label: "safe", flagged_categories: ["Transfer Logic"] }],
+            metrics: { "Missing Recovery": {
               controls: 6, false_alarm_rate_on_controls: 0, false_negative: [], false_positive_on_controls: [],
+              "flagged_on_other_categories_vulnerable (not counted as TP or FP)": ["wf_v1_lottery"],
               precision: 1, recall: 1, recall_95ci_wilson: [0.438, 1], true_positive: ["a", "b", "c"], vulnerable_contracts: 3 } } } }],
         },
       },
@@ -188,6 +193,12 @@ describe("benchmark page", () => {
     expect(within(row).getByText("44% to 100%")).toBeInTheDocument();
     expect(screen.getByText("Synthetic contracts; n=3.")).toBeInTheDocument();
     expect(screen.getByText(/blind, first run/)).toBeInTheDocument();
+    // Phase 6 research review I-1: the page must not read as a clean sheet.
+    expect(within(row).getByText("100% (3 of 3 flagged)")).toBeInTheDocument();
+    expect(within(row).getByText("wf_v1_lottery")).toBeInTheDocument();
+    expect(screen.getByText("wf_s3_bounded_array").closest("li")).toHaveTextContent("flagged for Transfer Logic");
+    expect(screen.getByText(/same person wrote the corpus and the FLARE detectors/)).toBeInTheDocument();
+    expect(screen.getByText(/same three clean contracts/)).toBeInTheDocument();
   });
 
   it("says when there are no results instead of showing zeros", async () => {

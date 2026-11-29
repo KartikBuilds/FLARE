@@ -120,6 +120,14 @@ jobs:
           (cd frontend && npm ci --no-fund && npm run build)
       - name: Strict sandbox is satisfied on this host
         run: .venv/bin/python -m flare.sandbox --explain
+      - name: Full test suite from the clean install
+        run: .venv/bin/python -m pytest -q
+      - name: Command line scan without activating the venv
+        run: |
+          set +e
+          .venv/bin/flare scan tests/fixtures/locked_ether.sol --format text; code=$?
+          set -e
+          test "$code" -eq 1   # 1 = findings reported
       - name: Live API workflow (real compiler, real Slither)
         run: .venv/bin/python -m scripts.phase4_smoke
       - name: Web interface, benchmark and recommendations are served

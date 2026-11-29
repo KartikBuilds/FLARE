@@ -22,9 +22,23 @@ and what must happen. Fixtures are in `tests/fixtures/`.
 
 ## Automated coverage of this script
 
-Steps 2–8 and 10–14 are automated in `frontend/e2e/*.spec.ts` against a real server (CI job `e2e`);
-step 9 is covered by `frontend/tests/pages.test.tsx`. Automated tests show the software does what this
-script says. They are not user acceptance.
+| Step | Automated by |
+|---|---|
+| 1 | `frontend/tests/pages.test.tsx` "app shell" (badge states); every e2e test waits for the strict badge |
+| 2–4 | e2e "a vulnerable contract shows the finding, and every report download matches it" (level, compartment, rule, "What to change", three downloads, reload) |
+| 5 | e2e "a clean contract is 'None found', never 'safe'" |
+| 6 | e2e "source that does not compile is a failed scan with no level" |
+| 7 | e2e "server-side input rejection is explained" |
+| 8 | e2e "oversized source is blocked before upload" |
+| 9 | unit "explains that the server cannot be reached" (message and how to start the server) |
+| 10 | e2e "benchmark page shows exactly the generated metrics" (recall, counts, 95% interval, caveats) |
+| 11 | e2e "recommendations list every rule the server knows" |
+| 12 | e2e "the About page states what is checked, not checked, stored, and the approved use" |
+| 13 | e2e "keyboard users can run a scan and download the report with visible focus" (skip link, form, scan, PDF download; focus outline checked). The source is filled in one step rather than typed key by key |
+| 14 | e2e `responsive.spec.ts` on a Pixel 7 profile (no sideways scroll, axe checks) |
+
+Automated tests show the software does what this script says. They are not user acceptance: they
+cannot judge whether the wording is clear or the results useful to you.
 
 ## Owner acceptance record
 

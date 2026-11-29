@@ -32,11 +32,16 @@ Python suite (pytest), frontend unit tests (Vitest), end-to-end tests against a 
 (pip-audit, npm audit) — all in CI (`.github/workflows/ci.yml`). Requirement traceability:
 `docs/TRACEABILITY.md`. Performance: `docs/release/PERFORMANCE.md`.
 
+## Upgrading
+
+Run `python -m flare.compiler install` once: compilers are now kept inside the virtual environment
+FLARE runs from, whether or not it is activated.
+
 ## Known limitations
 
 See `KNOWN_LIMITATIONS.md`. The most important: synthetic benchmark with n=3 per category (results do
-not generalise); only ETH is checked for being locked; single-file contracts only; no fetch by address
-(D-18); macOS has no memory limit; Ubuntu 24.04+ needs the AppArmor profile for network isolation.
+not generalise); pattern P2 (the Percent Finance incident) has no detector; only ETH is checked for being locked; single-file contracts only; no fetch by address
+(builder ruling D-18, awaiting owner confirmation); macOS has no memory limit; Ubuntu 24.04+ needs the AppArmor profile for network isolation.
 
 ## Before tagging
 

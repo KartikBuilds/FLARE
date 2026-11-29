@@ -19,6 +19,10 @@ export function AboutPage() {
         <li>Reentrancy, access control, oracle and arithmetic bugs, and anything outside the five categories.</li>
         <li>Multi-file projects and imports: flatten a contract into one file first.</li>
         <li>Deployed contracts by address: paste or upload the source instead.</li>
+        <li>
+          A contract whose every exit path depends on one external contract that cannot be replaced (pattern P2,
+          the Percent Finance incident). FLARE has no detector for it.
+        </li>
         <li>Tokens held by the contract being locked: only ETH is checked for that.</li>
         <li>Behaviour that depends on other contracts or on-chain state. FLARE does not run the code.</li>
         <li>Each result lists exactly what was not checked for that scan.</li>
