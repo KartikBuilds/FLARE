@@ -1,0 +1,96 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [
+    {
+      "analyzer": "flare",
+      "category": "Transfer Logic",
+      "classification": "classified",
+      "confidence": "Medium",
+      "description": "Every ETH payout uses transfer or send (2300 gas) and no other payout route exists.",
+      "detector": "flare-fixed-stipend-payout",
+      "evidence": [
+        "research/patterns.md#P4"
+      ],
+      "line_end": 12,
+      "line_start": 5,
+      "recommendation": "Pay out with call{value:} and check the result, or add a way to change the recipient or to withdraw by another route.",
+      "rule_id": "FL-TL-001",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "Medium",
+      "where": [
+        "Dividends"
+      ]
+    },
+    {
+      "analyzer": "flare",
+      "category": "Withdrawal Failures",
+      "classification": "classified",
+      "confidence": "Medium",
+      "description": "A payout loops over a list that grows with user actions and reverts if one recipient fails.",
+      "detector": "flare-withdraw-loop-dos",
+      "evidence": [
+        "research/patterns.md#P5"
+      ],
+      "line_end": 11,
+      "line_start": 8,
+      "recommendation": "Use pull payments, record failed payouts and continue, or cap the length of the list.",
+      "rule_id": "FL-WF-001",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "High",
+      "where": [
+        "Dividends.distribute"
+      ]
+    }
+  ],
+  "flare_version": "0.1.0",
+  "line_count": 12,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "High",
+  "size_bytes": 478,
+  "source_name": "wf_v2_dividends.sol",
+  "source_sha256": "d087b7b5ed68e43aa360a5dcb9dfa1a13bb04cc8ed026ba5e2496cbc98890e5e",
+  "status": "complete",
+  "unclassified": [
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "arbitrary-send-eth",
+      "line_end": 11,
+      "line_start": 8,
+      "title": "Functions that send Ether to arbitrary destinations",
+      "tool_impact": "High"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "cache-array-length",
+      "line_end": 10,
+      "line_start": 10,
+      "title": "Detects `for` loops that use `length` member of some storage array in their loop condition and don't modify it.",
+      "tool_impact": "Optimization"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "calls-loop",
+      "line_end": 11,
+      "line_start": 8,
+      "title": "Multiple calls in a loop",
+      "tool_impact": "Low"
+    }
+  ]
+}

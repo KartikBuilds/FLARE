@@ -1,0 +1,85 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [
+    {
+      "analyzer": "flare",
+      "category": "Library Dependencies",
+      "classification": "classified",
+      "confidence": "Medium",
+      "description": "The contract holds value but its only logic is delegatecall to code it cannot replace.",
+      "detector": "flare-delegatecall-only-exit",
+      "evidence": [
+        "research/patterns.md#P1",
+        "research/incidents/parity-multisig-library.md"
+      ],
+      "line_end": 13,
+      "line_start": 5,
+      "recommendation": "Add a direct withdrawal path, or make the delegatecall target replaceable through an audited admin path.",
+      "rule_id": "FL-LD-001",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "High",
+      "where": [
+        "ImmutableLibWallet"
+      ]
+    }
+  ],
+  "flare_version": "0.1.0",
+  "line_count": 13,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "High",
+  "size_bytes": 422,
+  "source_name": "ld_v2_immutable_lib.sol",
+  "source_sha256": "aeab982b12bfc8ef9e5930b911d5daf1a832480816fe75347398ae7a788d6cc3",
+  "status": "complete",
+  "unclassified": [
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "controlled-delegatecall",
+      "line_end": 12,
+      "line_start": 9,
+      "title": "Controlled delegatecall destination",
+      "tool_impact": "High"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "low-level-calls",
+      "line_end": 12,
+      "line_start": 9,
+      "title": "Low level calls",
+      "tool_impact": "Informational"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "missing-zero-check",
+      "line_end": 7,
+      "line_start": 7,
+      "title": "Missing Zero Address Validation",
+      "tool_impact": "Low"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "naming-convention",
+      "line_end": 6,
+      "line_start": 6,
+      "title": "Conformity to Solidity naming conventions",
+      "tool_impact": "Informational"
+    }
+  ]
+}

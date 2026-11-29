@@ -1,0 +1,47 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [
+    {
+      "analyzer": "flare",
+      "category": "Transfer Logic",
+      "classification": "classified",
+      "confidence": "Medium",
+      "description": "Every ETH payout uses transfer or send (2300 gas) and no other payout route exists.",
+      "detector": "flare-fixed-stipend-payout",
+      "evidence": [
+        "research/patterns.md#P4"
+      ],
+      "line_end": 13,
+      "line_start": 5,
+      "recommendation": "Pay out with call{value:} and check the result, or add a way to change the recipient or to withdraw by another route.",
+      "rule_id": "FL-TL-001",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "Medium",
+      "where": [
+        "Escrow"
+      ]
+    }
+  ],
+  "flare_version": "0.1.0",
+  "line_count": 13,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "Medium",
+  "size_bytes": 468,
+  "source_name": "tl_v1_escrow.sol",
+  "source_sha256": "a2ead1726e3339b7a58f7f5b444e5fc55dbd23214cade38a692717b7a0aeb3fa",
+  "status": "complete",
+  "unclassified": []
+}

@@ -1,0 +1,87 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [
+    {
+      "analyzer": "slither",
+      "category": "Transfer Logic",
+      "classification": "classified",
+      "confidence": "Medium",
+      "description": "An ERC20 transfer result is ignored while the contract updates its own accounting.",
+      "detector": "unchecked-transfer",
+      "evidence": [
+        "research/patterns.md#P4"
+      ],
+      "line_end": 16,
+      "line_start": 13,
+      "recommendation": "Check the returned value with require, or use a safe-transfer wrapper that reverts on failure.",
+      "rule_id": "FL-TL-002",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "Medium",
+      "where": [
+        "TokenVault.deposit"
+      ]
+    },
+    {
+      "analyzer": "slither",
+      "category": "Transfer Logic",
+      "classification": "classified",
+      "confidence": "Medium",
+      "description": "An ERC20 transfer result is ignored while the contract updates its own accounting.",
+      "detector": "unchecked-transfer",
+      "evidence": [
+        "research/patterns.md#P4"
+      ],
+      "line_end": 20,
+      "line_start": 17,
+      "recommendation": "Check the returned value with require, or use a safe-transfer wrapper that reverts on failure.",
+      "rule_id": "FL-TL-002",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "Medium",
+      "where": [
+        "TokenVault.withdraw"
+      ]
+    }
+  ],
+  "flare_version": "0.1.0",
+  "line_count": 21,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "Medium",
+  "size_bytes": 761,
+  "source_name": "tl_v3_token_vault.sol",
+  "source_sha256": "0b08a4e30581f4e03beb3ef6890c0b679056ca83961cc4e8b3eb15032c659b55",
+  "status": "complete",
+  "unclassified": [
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "immutable-states",
+      "line_end": 10,
+      "line_start": 10,
+      "title": "State variables that could be declared immutable",
+      "tool_impact": "Optimization"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "Medium",
+      "detector": "reentrancy-benign",
+      "line_end": 16,
+      "line_start": 13,
+      "title": "Benign reentrancy vulnerabilities",
+      "tool_impact": "Low"
+    }
+  ]
+}

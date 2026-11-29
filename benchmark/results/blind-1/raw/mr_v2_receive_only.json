@@ -1,0 +1,48 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [
+    {
+      "analyzer": "slither",
+      "category": "Missing Recovery",
+      "classification": "classified",
+      "confidence": "High",
+      "description": "The contract can receive ETH but has no function that sends it out.",
+      "detector": "locked-ether",
+      "evidence": [
+        "research/patterns.md#P6"
+      ],
+      "line_end": 8,
+      "line_start": 5,
+      "recommendation": "Add a withdrawal or rescue function that sends the held ETH out, or remove the payable entry point.",
+      "rule_id": "FL-MR-001",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "High",
+      "where": [
+        "Sink",
+        "Sink.receive"
+      ]
+    }
+  ],
+  "flare_version": "0.1.0",
+  "line_count": 8,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "High",
+  "size_bytes": 220,
+  "source_name": "mr_v2_receive_only.sol",
+  "source_sha256": "87658ae7709a399bf1f3fffb759dd2802f43c2db8c13ef1b02c1d9a156a63f6d",
+  "status": "complete",
+  "unclassified": []
+}

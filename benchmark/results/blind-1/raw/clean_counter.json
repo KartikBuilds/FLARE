@@ -1,0 +1,25 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [],
+  "flare_version": "0.1.0",
+  "line_count": 8,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "None found",
+  "size_bytes": 180,
+  "source_name": "clean_counter.sol",
+  "source_sha256": "05f108ca69b98460502e47a8b27b292c5d91bf3bb6769ca67ecde1bd2d06cdff",
+  "status": "complete",
+  "unclassified": []
+}

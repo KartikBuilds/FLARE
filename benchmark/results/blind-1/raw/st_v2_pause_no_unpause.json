@@ -1,0 +1,66 @@
+{
+  "analyzers": [
+    {
+      "name": "slither",
+      "status": "completed",
+      "version": "0.11.6"
+    }
+  ],
+  "compiler": "0.8.24",
+  "disclaimer": "FLARE is a triage aid, not an audit. An empty report does not mean the contract is safe.",
+  "error": null,
+  "findings": [
+    {
+      "analyzer": "flare",
+      "category": "State Transitions",
+      "classification": "classified",
+      "confidence": "Medium",
+      "description": "A state exists in which no function allows withdrawal and no function can leave it.",
+      "detector": "flare-absorbing-state",
+      "evidence": [
+        "research/patterns.md#P3"
+      ],
+      "line_end": 6,
+      "line_start": 6,
+      "recommendation": "Allow a withdrawal or refund in that state, or add a transition out of it.",
+      "rule_id": "FL-ST-001",
+      "rule_version": "1",
+      "secondary_category": null,
+      "severity": "High",
+      "where": [
+        "PauseOnly"
+      ]
+    }
+  ],
+  "flare_version": "0.1.0",
+  "line_count": 19,
+  "not_checked": [
+    "Contracts reached through imports or external addresses",
+    "Runtime behavior (FLARE does not execute code)"
+  ],
+  "overall_level": "High",
+  "size_bytes": 697,
+  "source_name": "st_v2_pause_no_unpause.sol",
+  "source_sha256": "8c75863a9aa03e8eaf23c60a5051d52624c36fc9a8fd539b15d2490ea1d6561f",
+  "status": "complete",
+  "unclassified": [
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "immutable-states",
+      "line_end": 7,
+      "line_start": 7,
+      "title": "State variables that could be declared immutable",
+      "tool_impact": "Optimization"
+    },
+    {
+      "analyzer": "slither",
+      "confidence": "High",
+      "detector": "low-level-calls",
+      "line_end": 17,
+      "line_start": 11,
+      "title": "Low level calls",
+      "tool_impact": "Informational"
+    }
+  ]
+}
