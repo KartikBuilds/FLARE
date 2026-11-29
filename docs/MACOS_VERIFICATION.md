@@ -15,6 +15,7 @@ python -m scripts.phase4_smoke            # live server + real compiler + real S
 ```
 
 ## What a good result looks like
+- Strict mode (default) permits scans on macOS only if network isolation and write restriction are enforced; the missing memory limit is a disclosed warning. `curl -s localhost:8000/health` (after starting the API) must show `"scan_permitted": true`.
 - `python -m flare.sandbox` shows `"network_isolation": true` and `"write_restriction": true`. `"memory_limit": false` is expected on macOS.
 - `pytest` ends with no failures. Expected skips on macOS: the two Linux-only memory tests. `test_network_is_unreachable_from_the_worker` and `test_macos_worker_cannot_write_outside_its_work_directory_but_can_inside` must show `PASSED`, not `SKIPPED`.
 - `scripts.phase4_smoke` prints one JSON line ending with `"passed": true` and eight checks all `"ok": true`.
