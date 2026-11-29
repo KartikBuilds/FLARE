@@ -47,6 +47,58 @@ jobs:
         env:
           FLARE_ALLOW_COMPILER_DOWNLOAD: "0"
         run: pytest -v -rs
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned packages from the lockfile
+        run: npm ci --no-fund
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=low
+      - name: Unit tests
+        run: npm test
+      - name: Type check and production build
+        run: npm run build
+  e2e:
+    # Real server, real compiler, real Slither, real sandbox, built interface, Chromium. Nothing mocked.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install FLARE and pinned compilers
+        run: |
+          pip install -e .[dev]
+          python -m flare.compiler install
+      - name: Allow unprivileged user namespaces (strict mode needs network isolation; see test job)
+        run: |
+          if sysctl -n kernel.apparmor_restrict_unprivileged_userns >/dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          python -m flare.sandbox
+      - name: Build the interface
+        working-directory: frontend
+        run: |
+          npm ci --no-fund
+          npm run build
+      - name: Install Chromium for Playwright
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        working-directory: frontend
+        env:
+          PYTHON: python
+        run: npx playwright test
   network-isolation-diagnosis:
     # Diagnostic only. Establishes WHY network isolation is not available on GitHub-hosted Linux runners:
     # runner configuration or FLARE's implementation. It changes a kernel setting on the throwaway runner

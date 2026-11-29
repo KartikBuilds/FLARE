@@ -1,4 +1,4 @@
-# FLARE API contract (Phase 4)
+# FLARE API contract (Phase 5)
 
 Local-first. Bind to 127.0.0.1 only. Start: `uvicorn --factory flare.api:create_app --host 127.0.0.1 --port 8000`.
 
@@ -10,9 +10,12 @@ Local-first. Bind to 127.0.0.1 only. Start: `uvicorn --factory flare.api:create_
 | GET | `/health` | `{"status":"ok","version":...,"sandbox":{...}}`. `sandbox` is the live status of this host (see "Sandbox status"). |
 | POST | `/scan` | Body `{"name": "Contract.sol", "source": "..."}`. Validates, analyzes with the real compiler and Slither, stores the result (never the source) and returns it. |
 | GET | `/results/{scan_id}` | The stored result, identical to what `POST /scan` returned, including the `sandbox` field. `sandbox` describes the host serving this request, not necessarily the host that ran the original scan; it is not stored. |
-| GET | `/results/{scan_id}/report?format=md\|json` | Report generated from the stored result only. `md` is the default. |
+| GET | `/results/{scan_id}/report?format=md\|json\|pdf` | Report generated from the stored result only. `md` is the default. `pdf` is an attachment with the same content as `md`. |
+| GET | `/recommendations` | `{"categories": [five], "rules": [...]}`: the versioned rule catalogue (`flare/rules.py`) with each rule's recommendation, pattern and research evidence. |
+| GET | `/benchmark` | `{"runs": [{"label", "blind", "metrics"}]}`: every `benchmark/results/<label>/metrics.json` the benchmark pipeline generated, served verbatim. 404 `BENCHMARK_UNAVAILABLE` when there are none. |
+| GET | `/ui/` | The web interface (built with `npm run build` in `frontend/`). 404 `UI_NOT_BUILT` when it has not been built. |
 
-Not registered: `/benchmark`, `/recommendations`. They return 404 rather than sample data.
+Every response carries `Content-Security-Policy` (`default-src 'self'; script-src 'self'; ... frame-ancestors 'none'`; not on `/docs`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` and `Cross-Origin-Opener-Policy: same-origin`.
 
 ## Scan outcomes
 
@@ -50,7 +53,8 @@ Every error uses one envelope, and the same `request_id` is in the `X-Request-ID
 | INVALID_FILE_NAME | 422 | Name has folders or is over 255 characters |
 | INVALID_SOURCE, EMPTY_SOURCE, NO_PRAGMA, UNRESOLVED_IMPORT | 422 | Source checks (shared with the CLI) |
 | VALIDATION_ERROR | 422 | Body does not match the contract; the input is not echoed |
-| INVALID_SCAN_ID, INVALID_FORMAT | 422 | Scan ID is not a UUID; report format not `md` or `json` |
+| INVALID_SCAN_ID, INVALID_FORMAT | 422 | Scan ID is not a UUID; report format not `md`, `json` or `pdf` |
+| BENCHMARK_UNAVAILABLE, UI_NOT_BUILT | 404 | No generated benchmark results; web interface not built |
 | SCAN_NOT_FOUND, NOT_FOUND | 404 | Unknown result or path |
 | BUSY | 429 | The concurrent-scan limit is reached |
 | SANDBOX_UNAVAILABLE | 503 | Strict mode: a required sandbox control is not enforced on this host |

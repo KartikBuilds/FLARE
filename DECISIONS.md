@@ -85,3 +85,14 @@ Each entry: decision, rationale, cost if wrong. Owner decisions are marked.
 ## D-17 Fund-access classifications stay research judgments (interpretation)
 - Decision: FLARE reports rule category and severity. The four fund-access classifications are applied by research judgment under written assumptions (`docs/CLASSIFICATIONS.md`, owner-approved) and are not computed per finding. No README exit criterion requires per-finding computation (FR-04 requires mapping to the five categories).
 - Cost if wrong: if the owner wants a per-rule assumed classification in results, that is a new feature needing an approved rule-to-classification mapping with stated assumptions.
+
+## D-18 FR-10 (fetch source by contract address) is outside this release (builder ruling, owner may override)
+- Decision: not implemented. FR-10 applies "if retained in the approved scope". Fetching verified source needs outbound requests to a third-party explorer and an API key, which the approved local-first architecture (D-01) and the no-network analysis posture exclude, and which would add a paid or rate-limited dependency against the ₹0 constraint.
+- Users paste or upload the source instead. Shown in KNOWN_LIMITATIONS.md and on the About page.
+- Cost if wrong: a later feature (an opt-in fetch that runs outside the sandbox and only passes text to the existing scan path).
+
+## D-19 Web interface: static app served by the API on the same origin (builder ruling)
+- Decision: Vite + React + TypeScript, built into `flare/web/dist/` and served by FastAPI under `/ui/`. One local process, no CORS, no second server, no cloud. The prototype's Next.js/Tailwind stack (README §6, not approved) was not used: a static build needs no Node at run time.
+- Security: every response carries a CSP (`script-src 'self'`, no inline script, `frame-ancestors 'none'`), `nosniff`, `no-referrer` and `X-Frame-Options: DENY`; `/docs` is exempt from the CSP only. The interface renders all tool output as text and keeps nothing in browser storage (static tests enforce both).
+- New read-only endpoints: `GET /recommendations` (the rule catalogue, FR-06/FR-09), `GET /benchmark` (generated `metrics.json` files served verbatim, FR-08) and `format=pdf` (FR-07, built from the stored record).
+- Cost if wrong: a hosted deployment would need authentication, rate limiting and a separate static host; none of the UI code depends on same-origin beyond relative URLs.

@@ -26,11 +26,17 @@ req = urllib.request.Request("http://127.0.0.1:8000/scan", json.dumps({"name": "
 print(json.load(urllib.request.urlopen(req))["overall_level"])
 PY
 
+# Web interface (Node 22 needed once, to build it; nothing else runs in Node)
+cd frontend && npm ci && npm run build && cd ..
+uvicorn --factory flare.api:create_app --host 127.0.0.1 --port 8000
+# then open http://127.0.0.1:8000/ui/
+
 # Tests
 python -m pytest -q
+(cd frontend && npm test)
 ```
 
-Results are saved to `~/.flare/flare.db` (set `FLARE_DB_PATH` to move it). Only the analysis result is stored, never the Solidity source. Fetch a stored report with `GET /results/<scan_id>/report?format=md`.
+Results are saved to `~/.flare/flare.db` (set `FLARE_DB_PATH` to move it). Only the analysis result is stored, never the Solidity source. Fetch a stored report with `GET /results/<scan_id>/report?format=md` (also `json` and `pdf`), or use the download buttons in the web interface.
 
 **Strict sandbox mode (default).** A scan runs only if every control required on your platform is enforced on your host; otherwise the API answers 503 `SANDBOX_UNAVAILABLE` (CLI: exit code 3) and nothing is analysed or stored. Required on Linux: environment allow-list, process-group kill, CPU limit, file-size limit, network isolation, memory limit. Required on macOS: the same without the memory limit, plus write restriction. `GET /health` shows `sandbox.scan_permitted`, each control's `enforced` flag and any `warnings`. To scan on a host that lacks a required control anyway, set `FLARE_SANDBOX_MODE=permissive`: scans run, and every result and `/health` list what was not enforced.
 

@@ -96,6 +96,8 @@ def test_malformed_scan_id_is_rejected(client):
 
 
 def test_unregistered_routes_do_not_exist(client):
-    # Sample-data endpoints from the reviewed prototype must not be served.
-    assert client.get("/benchmark").status_code == 404
-    assert client.get("/recommendations").status_code == 404
+    # Phase 1-4 asserted /benchmark and /recommendations were absent (the prototype served sample data).
+    # Phase 5 registers them backed only by generated metrics and the rule catalogue; that behavior is
+    # tested in tests/test_phase5_api.py. Unknown paths are still 404.
+    assert client.get("/sample-findings").status_code == 404
+    assert client.get("/api/benchmark").status_code == 404
