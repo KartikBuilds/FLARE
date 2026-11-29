@@ -36,3 +36,26 @@ def test_invalid_configuration_fails_clearly(env):
         load_settings(env)
     assert exc.value.code == "CONFIG_INVALID"
     assert exc.value.message.startswith("FLARE_")
+
+
+def test_phase3_defaults():
+    s = load_settings({})
+    assert s.max_memory_mb == 2048 and s.max_concurrent_scans == 2
+    assert s.db_path.name == "flare.db"
+
+
+def test_phase3_overrides(tmp_path):
+    s = load_settings({"FLARE_MAX_MEMORY_MB": "1024", "FLARE_MAX_CONCURRENT_SCANS": "4",
+                       "FLARE_DB_PATH": str(tmp_path / "x.db")})
+    assert (s.max_memory_mb, s.max_concurrent_scans, s.db_path.name) == (1024, 4, "x.db")
+
+
+@pytest.mark.parametrize("env", [
+    {"FLARE_MAX_MEMORY_MB": "63"}, {"FLARE_MAX_MEMORY_MB": "99999"},
+    {"FLARE_MAX_CONCURRENT_SCANS": "0"}, {"FLARE_MAX_CONCURRENT_SCANS": "9"},
+    {"FLARE_DB_PATH": ""},
+])
+def test_phase3_invalid_values_fail_clearly(env):
+    with pytest.raises(ConfigError) as exc:
+        load_settings(env)
+    assert exc.value.message.startswith("FLARE_")

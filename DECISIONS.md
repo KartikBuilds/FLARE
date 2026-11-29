@@ -58,3 +58,12 @@ Each entry: decision, rationale, cost if wrong. Owner decisions are marked.
 
 ## D-12 Persistence (approved)
 - Decision: SQLite for scan metadata and findings only; Solidity source is never stored.
+
+## D-13 Worker isolation level
+- Decision: a restricted subprocess (allow-listed environment, own process group, rlimits, empty network namespace where available) rather than a container or VM.
+- Rationale: local-first, ₹0, no extra runtime; each control is tested and `sandbox.status()` reports what is active.
+- Cost if wrong: not a boundary against code-execution bugs in the compiler or analyzer. A container is the upgrade path.
+
+## D-14 Concurrency over rate limiting
+- Decision: cap concurrent scans (default 2, configurable) and reject extras with `BUSY`; no per-client rate limit.
+- Cost if wrong: a single local user could still submit scans back to back; a public deployment would need real rate limiting (README §11.5).

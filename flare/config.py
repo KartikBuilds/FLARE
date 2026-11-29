@@ -7,6 +7,7 @@ the variable. Nothing here is a secret; local-first needs no credentials.
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 
 from flare.errors import FlareError
 from flare.source import MAX_BYTES, MAX_LINES
@@ -25,6 +26,9 @@ class Settings:
     max_lines: int
     scan_timeout_s: float
     log_level: str
+    max_memory_mb: int = 2048
+    max_concurrent_scans: int = 2
+    db_path: Path = Path.home() / ".flare" / "flare.db"
 
 
 def _int(env: Mapping[str, str], key: str, default: int, lo: int, hi: int) -> int:
@@ -53,6 +57,15 @@ def _float(env: Mapping[str, str], key: str, default: float, lo: float, hi: floa
     return value
 
 
+def _db_path(env: Mapping[str, str]) -> Path:
+    raw = env.get("FLARE_DB_PATH")
+    if raw is None:
+        return Path.home() / ".flare" / "flare.db"
+    if not raw.strip():
+        raise ConfigError("FLARE_DB_PATH must not be empty.")
+    return Path(raw).expanduser()
+
+
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     env = os.environ if env is None else env
     level = env.get("FLARE_LOG_LEVEL", "INFO").upper()
@@ -63,4 +76,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         max_lines=_int(env, "FLARE_MAX_LINES", MAX_LINES, 1, MAX_LINES),
         scan_timeout_s=_float(env, "FLARE_SCAN_TIMEOUT_S", 30.0, 1.0, 300.0),
         log_level=level,
+        max_memory_mb=_int(env, "FLARE_MAX_MEMORY_MB", 2048, 64, 16384),
+        max_concurrent_scans=_int(env, "FLARE_MAX_CONCURRENT_SCANS", 2, 1, 8),
+        db_path=_db_path(env),
     )

@@ -57,8 +57,34 @@ Benchmark `blind-1` (33 synthetic contracts, frozen before any detector existed;
 
 Phase 2 status: **passed except the risk-score criterion, which is deferred on your instruction.** Not yet done: Percent Finance primary-category ruling, Aderyn/Mythril/Securify comparison, the four fund-access classifications (source not found; the five categories in README §4.2 are used).
 
-## Phases 3–4
-Not started at the time of this section; see the sections added below as they are completed.
+## Phase 3: Backend security and reliability
+Implemented: `flare/sandbox.py` (restricted worker execution), `flare/limits.py` (concurrent-scan cap that rejects with `BUSY`), new settings `FLARE_MAX_MEMORY_MB`, `FLARE_MAX_CONCURRENT_SCANS`, `FLARE_DB_PATH`, worker fix so a compiler that could not run is `ANALYZER_FAILED`, not `COMPILE_FAILED`, dependency audit.
+
+Verified by tests that run hostile child processes (`tests/test_sandbox.py`, 9 tests) and the real analyzer (`tests/test_reliability.py`, 13 tests):
+- environment allow-list: injected `AWS_SECRET_ACCESS_KEY` and `GITHUB_TOKEN` are absent in the child;
+- timeout kills the whole process group (a `sleep` grandchild is dead afterwards); strays are reaped after a normal exit;
+- CPU limit stops a busy loop; file-size limit stops a 10 MB write; memory limit stops a 1 GiB allocation (Linux);
+- network: a connection to a listening loopback socket succeeds without isolation (control) and fails inside the worker's empty network namespace (Linux, unprivileged user namespace);
+- worker SIGKILL, garbage output, non-zero exit, hang, and memory exhaustion each give a labelled `failed` or `incomplete` result with no findings and no overall level;
+- temp directory is empty after success, compile failure, timeout, worker failure and an engine exception;
+- a canary string placed in a comment and a string literal is absent from results, logs and stderr, for success, compile failure and timeout;
+- four concurrent real scans return their own results, and the limiter rejects past capacity and releases on error.
+
+Dependency review: `pip-audit` found 14 advisories in starlette 0.41.3 (via fastapi 0.115.6). Upgraded to fastapi 0.165.0 / starlette 1.10.0; re-audit reports no known vulnerabilities; full suite still passes. starlette is a transitive dependency and is not pinned in `pyproject.toml`.
+
+| Phase 3 exit criterion | Status |
+|---|---|
+| Isolation controls demonstrated by tests | Met on Linux. **On macOS** only environment, process-group, CPU and file-size controls apply; memory and network isolation are not enforced (see KNOWN_LIMITATIONS) |
+| Timeout and resource-limit tests pass | Met |
+| Temp source cleanup tested on success and failure paths | Met |
+| Known source string absent from persisted records, logs, errors, monitoring | Met for results, logs and stderr. Persisted records: the database does not exist yet (Phase 4 test). No monitoring payloads exist |
+| Failure modes give clear failure or labelled partial result | Met |
+| No error path produces a normal-looking success | Met for the paths above |
+| Remaining risks documented | Yes, KNOWN_LIMITATIONS.md |
+
+Phase 3 status: **passed on Linux; passed with documented gaps on macOS.** Rate limiting by client is not implemented (local-first, single user); concurrency is capped instead.
+
+## Phase 4: not started at the time of this section.
 
 ## What I need from you (non-blocking so far)
 1. The source of the four fund-access classifications (not found in any accessible document).
